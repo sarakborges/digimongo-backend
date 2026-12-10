@@ -29,12 +29,12 @@ export function buildAccessPointValues(
     input.originalLatitude ??
     (input.latitude !== undefined
       ? input.latitude
-      : current?.original_latitude ?? latitude)
+      : (current?.original_latitude ?? latitude))
   const originalLongitude =
     input.originalLongitude ??
     (input.longitude !== undefined
       ? input.longitude
-      : current?.original_longitude ?? longitude)
+      : (current?.original_longitude ?? longitude))
   const osmType =
     input.osmType === undefined ? current?.osm_type ?? null : input.osmType
   const osmId =
@@ -54,11 +54,11 @@ export function buildAccessPointValues(
     input.categories ??
     (input.category !== undefined || input.categoryValue !== undefined
       ? [{ key: category, value: categoryValue }]
-      : current?.categories ?? [{ key: category, value: categoryValue }])
+      : (current?.categories ?? [{ key: category, value: categoryValue }]))
 
   return {
     id: input.id ?? current?.id ?? '',
-    osmId,
+    osmId: osmId === null ? null : String(osmId),
     osmType,
     name,
     category,

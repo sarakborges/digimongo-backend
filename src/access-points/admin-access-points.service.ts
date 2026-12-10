@@ -48,22 +48,36 @@ export class AdminAccessPointsService {
     )
     const accessPoint = result.rows[0]
 
-    if (!accessPoint) throw new NotFoundException('Access Point não encontrado.')
+    if (!accessPoint) {
+      throw new NotFoundException('Access Point não encontrado.')
+    }
+
     return toAdminAccessPoint(accessPoint)
   }
 
   async create(input: CreateAccessPointDto) {
     const values = buildAccessPointValues(input)
-    return this.database.transaction(async (client) => {
-      const accessPoint = await this.insert(client, values)
-      const databaseVersion = await this.database.incrementDatabaseVersion(client)
-      return { accessPoint: toAdminAccessPoint(accessPoint), databaseVersion }
-    }).catch((error: { code?: string }) => {
-      if (error.code === '23505') {
+
+    try {
+      return await this.database.transaction(async (client) => {
+        const accessPoint = await this.insert(client, values)
+        const databaseVersion =
+          await this.database.incrementDatabaseVersion(client)
+
+        return { accessPoint: toAdminAccessPoint(accessPoint), databaseVersion }
+      })
+    } catch (error) {
+      if (
+        typeof error === 'object' &&
+        error !== null &&
+        'code' in error &&
+        error.code === '23505'
+      ) {
         throw new ConflictException('Já existe um Access Point com esse ID.')
       }
+
       throw error
-    })
+    }
   }
 
   async update(id: string, input: UpdateAccessPointDto) {
@@ -74,11 +88,15 @@ export class AdminAccessPointsService {
       )
       const current = result.rows[0]
 
-      if (!current) throw new NotFoundException('Access Point não encontrado.')
+      if (!current) {
+        throw new NotFoundException('Access Point não encontrado.')
+      }
 
       const values = buildAccessPointValues(input, current)
       const accessPoint = await this.updateRecord(client, values)
-      const databaseVersion = await this.database.incrementDatabaseVersion(client)
+      const databaseVersion =
+        await this.database.incrementDatabaseVersion(client)
+
       return { accessPoint: toAdminAccessPoint(accessPoint), databaseVersion }
     })
   }
@@ -90,9 +108,13 @@ export class AdminAccessPointsService {
         [id]
       )
 
-      if (!result.rowCount) throw new NotFoundException('Access Point não encontrado.')
+      if (!result.rowCount) {
+        throw new NotFoundException('Access Point não encontrado.')
+      }
 
-      const databaseVersion = await this.database.incrementDatabaseVersion(client)
+      const databaseVersion =
+        await this.database.incrementDatabaseVersion(client)
+
       return { id, databaseVersion }
     })
   }
@@ -108,6 +130,7 @@ export class AdminAccessPointsService {
       ) RETURNING *`,
       this.getValues(values)
     )
+
     return result.rows[0]
   }
 
@@ -122,6 +145,7 @@ export class AdminAccessPointsService {
       WHERE id = $1 RETURNING *`,
       this.getValues(values)
     )
+
     return result.rows[0]
   }
 

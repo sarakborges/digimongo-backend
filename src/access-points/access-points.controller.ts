@@ -9,14 +9,18 @@ export class AccessPointsController {
 
   @Get('version')
   @Header('Cache-Control', 'no-store')
-  @ApiOperation({ summary: 'Retorna a versão global do banco de Access Points' })
+  @ApiOperation({
+    summary: 'Retorna a versão global do banco de Access Points'
+  })
   async getVersion() {
     return { databaseVersion: await this.accessPoints.getDatabaseVersion() }
   }
 
   @Get('cells')
   @Header('Cache-Control', 'no-store')
-  @ApiOperation({ summary: 'Retorna Access Points das células S2 solicitadas' })
+  @ApiOperation({
+    summary: 'Retorna Access Points das células S2 solicitadas'
+  })
   @ApiQuery({
     name: 'cellIds',
     required: true,

@@ -7,10 +7,6 @@ import { AdminAccessPointsService } from './admin-access-points.service'
 
 @Module({
   controllers: [AccessPointsController, AdminAccessPointsController],
-  providers: [
-    AccessPointsService,
-    AdminAccessPointsService,
-    AdminApiKeyGuard
-  ]
+  providers: [AccessPointsService, AdminAccessPointsService, AdminApiKeyGuard]
 })
 export class AccessPointsModule {}

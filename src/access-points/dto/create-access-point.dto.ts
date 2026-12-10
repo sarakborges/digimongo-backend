@@ -99,12 +99,16 @@ export class CreateAccessPointDto {
   @IsIn(['node', 'way', 'relation'])
   osmType?: string | null
 
-  @ApiPropertyOptional({ example: 'https://www.openstreetmap.org/node/123456789' })
+  @ApiPropertyOptional({
+    example: 'https://www.openstreetmap.org/node/123456789'
+  })
   @IsOptional()
   @IsUrl({ require_protocol: true })
   osmUrl?: string | null
 
-  @ApiPropertyOptional({ example: 'https://commons.wikimedia.org/example.jpg' })
+  @ApiPropertyOptional({
+    example: 'https://commons.wikimedia.org/example.jpg'
+  })
   @IsOptional()
   @IsUrl({ require_protocol: true })
   imageUrl?: string | null
@@ -121,7 +125,10 @@ export class CreateAccessPointDto {
   @IsBoolean()
   available?: boolean
 
-  @ApiPropertyOptional({ type: 'object', additionalProperties: { type: 'string' } })
+  @ApiPropertyOptional({
+    type: 'object',
+    additionalProperties: { type: 'string' }
+  })
   @IsOptional()
   @IsObject()
   tags?: Record<string, string>
