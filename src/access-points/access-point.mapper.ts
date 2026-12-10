@@ -1,4 +1,4 @@
-import { AccessPointRow } from './access-point-row.type'
+import { AccessPointRow } from './access-point-row.type.js'
 
 export function toAdminAccessPoint(row: AccessPointRow) {
   return {

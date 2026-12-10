@@ -17,10 +17,10 @@ import {
   ApiSecurity,
   ApiTags
 } from '@nestjs/swagger'
-import { AdminApiKeyGuard } from '../admin/admin-api-key.guard'
-import { AdminAccessPointsService } from './admin-access-points.service'
-import { CreateAccessPointDto } from './dto/create-access-point.dto'
-import { UpdateAccessPointDto } from './dto/update-access-point.dto'
+import { AdminApiKeyGuard } from '../admin/admin-api-key.guard.js'
+import { AdminAccessPointsService } from './admin-access-points.service.js'
+import { CreateAccessPointDto } from './dto/create-access-point.dto.js'
+import { UpdateAccessPointDto } from './dto/update-access-point.dto.js'
 
 @ApiTags('admin/access-points')
 @ApiSecurity('admin-api-key')

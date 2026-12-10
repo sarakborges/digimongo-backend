@@ -4,12 +4,12 @@ import {
   NotFoundException
 } from '@nestjs/common'
 import { PoolClient } from 'pg'
-import { DatabaseService } from '../database/database.service'
-import { CreateAccessPointDto } from './dto/create-access-point.dto'
-import { UpdateAccessPointDto } from './dto/update-access-point.dto'
-import { AccessPointRow, AccessPointValues } from './access-point-row.type'
-import { toAdminAccessPoint } from './access-point.mapper'
-import { buildAccessPointValues } from './access-point-write.helper'
+import { DatabaseService } from '../database/database.service.js'
+import { CreateAccessPointDto } from './dto/create-access-point.dto.js'
+import { UpdateAccessPointDto } from './dto/update-access-point.dto.js'
+import { AccessPointRow, AccessPointValues } from './access-point-row.type.js'
+import { toAdminAccessPoint } from './access-point.mapper.js'
+import { buildAccessPointValues } from './access-point-write.helper.js'
 
 @Injectable()
 export class AdminAccessPointsService {
