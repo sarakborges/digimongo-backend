@@ -47,6 +47,36 @@ Criação, edição e remoção incrementam a versão global dentro da mesma
 transação da alteração. IDs com barra, como `node/123`, devem ser enviados
 com a barra codificada como `%2F` em chamadas HTTP.
 
+## Importação local de Access Points
+
+O importador lê o GeoJSON produzido pelo repositório frontend sem carregar
+o arquivo inteiro na memória. Os dados permanecem locais e não são enviados
+ao GitHub. Execute primeiro uma simulação:
+
+```bash
+npm run db:import:access-points -- --input ../digimongo/public/data/pois.geojson --dry-run
+```
+
+Para publicar os registros, configure `DATABASE_URL` e `DATABASE_SSL` no
+arquivo `.env` e execute:
+
+```bash
+npm run db:import:access-points -- --input ../digimongo/public/data/pois.geojson
+```
+
+A importação usa lotes de 250 registros por padrão e pode ajustar o tamanho
+com `--batch-size 100`. Registros existentes com o mesmo ID são atualizados.
+A versão global é incrementada uma única vez, somente depois que todos os
+lotes forem gravados. A operação inteira usa uma transação: se ocorrer uma
+falha, as alterações são revertidas.
+
+Use `--replace` somente quando o arquivo contiver o conjunto completo que
+deve substituir o banco atual. Essa opção remove os registros existentes e
+importa o conteúdo do arquivo na mesma transação.
+
+Antes de importar conjuntos grandes, verifique o tamanho do banco disponível
+no plano do PostgreSQL. Um arquivo mundial pode ultrapassar a quota gratuita.
+
 ## Deploy na Vercel
 
 A Vercel detecta NestJS automaticamente pelo entrypoint `src/main.ts`.
@@ -76,5 +106,4 @@ A migration inicial está em `src/database/migrations`. Execute
 `npm run db:migrate` após criar o banco e antes do primeiro uso.
 
 O banco deve ser PostgreSQL gerenciado ou local. A API não mantém dados no
-filesystem efêmero da Vercel. Qualquer rotina futura de importação em lote
-também deverá atualizar a versão global ao publicar os dados.
+filesystem efêmero da Vercel.
