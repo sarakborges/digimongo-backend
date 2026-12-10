@@ -1,6 +1,6 @@
 import { Controller, Get } from '@nestjs/common'
 import { ApiOperation, ApiTags } from '@nestjs/swagger'
-import { DatabaseService } from '../database/database.service'
+import { DatabaseService } from '../database/database.service.js'
 
 @ApiTags('health')
 @Controller('health')
