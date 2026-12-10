@@ -32,11 +32,21 @@ export class DatabaseService implements OnModuleDestroy {
     })
   }
 
-  query<Row extends QueryResultRow = QueryResultRow>(
+  async query<Row extends QueryResultRow = QueryResultRow>(
     statement: string,
     values: QueryParameter[] = []
   ): Promise<QueryResult<Row>> {
-    return this.pool.query<Row>(statement, values)
+    try {
+      return await this.pool.query<Row>(statement, values)
+    } catch (error) {
+      const databaseError = error as Error & { code?: string }
+      console.error('[DatabaseService.query]', {
+        name: databaseError.name,
+        code: databaseError.code,
+        message: databaseError.message
+      })
+      throw error
+    }
   }
 
   async transaction<Result>(
