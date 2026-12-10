@@ -1,7 +1,7 @@
 import { BadRequestException, Injectable } from '@nestjs/common'
-import { DatabaseService } from '../database/database.service'
-import { AccessPointRow } from './access-point-row.type'
-import { toGeoJsonFeature } from './access-point.mapper'
+import { DatabaseService } from '../database/database.service.js'
+import { AccessPointRow } from './access-point-row.type.js'
+import { toGeoJsonFeature } from './access-point.mapper.js'
 
 @Injectable()
 export class AccessPointsService {
