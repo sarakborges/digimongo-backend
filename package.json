@@ -11,6 +11,7 @@
     "start:dev": "nest start --watch",
     "start:prod": "node dist/main.js",
     "db:migrate": "node scripts/migrate.mjs",
+    "db:import:access-points": "node scripts/import-access-points.mjs",
     "format": "prettier --write .",
     "format:check": "prettier --check ."
   },
