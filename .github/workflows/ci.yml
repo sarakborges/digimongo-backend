@@ -19,4 +19,6 @@ jobs:
           node-version: 22
       - run: npm install
       - run: npm run format:check
+      - run: node --check scripts/geojson-feature-reader.mjs
+      - run: node --check scripts/import-access-points.mjs
       - run: npm run build
