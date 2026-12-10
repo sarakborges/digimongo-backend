@@ -98,8 +98,7 @@ function toDatabaseRecord(feature) {
         typeof category?.value === 'string'
     )
     .map(({ key, value }) => ({ key, value }))
-  const category =
-    properties.category ?? categories[0]?.key ?? ''
+  const category = properties.category ?? categories[0]?.key ?? ''
   const categoryValue =
     properties.categoryValue ?? categories[0]?.value ?? ''
 
@@ -121,9 +120,10 @@ function toDatabaseRecord(feature) {
   }
 
   const rawOsmId = Number(properties.osmId)
-  const osmId = Number.isSafeInteger(rawOsmId) && rawOsmId > 0
-    ? String(rawOsmId)
-    : null
+  const osmId =
+    Number.isSafeInteger(rawOsmId) && rawOsmId > 0
+      ? String(rawOsmId)
+      : null
   const osmType = ['node', 'way', 'relation'].includes(properties.osmType)
     ? properties.osmType
     : null
@@ -164,13 +164,13 @@ function toDatabaseRecord(feature) {
 function buildInsertQuery(batch) {
   const placeholders = batch.map((_, rowIndex) => {
     const offset = rowIndex * ROW_WIDTH
-    const values = Array.from(
-      { length: ROW_WIDTH },
-      (_, columnIndex) => {
-        const parameter = `$${offset + columnIndex + 1}`
-        return [6, 15].includes(columnIndex) ? `${parameter}::jsonb` : parameter
-      }
-    )
+    const values = Array.from({ length: ROW_WIDTH }, (_, columnIndex) => {
+      const parameter = `$${offset + columnIndex + 1}`
+
+      return [6, 15].includes(columnIndex)
+        ? `${parameter}::jsonb`
+        : parameter
+    })
 
     return `(${values.join(', ')})`
   })
