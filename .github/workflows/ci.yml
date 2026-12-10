@@ -21,4 +21,7 @@ jobs:
       - run: npm run format:check
       - run: node --check scripts/geojson-feature-reader.mjs
       - run: node --check scripts/import-access-points.mjs
+      - run: |
+          printf '%s\n' '{"type":"FeatureCollection","features":[{"type":"Feature","id":"node/123","properties":{"id":"node/123","name":"Example Access Point","category":"amenity","categoryValue":"school","categories":[{"key":"amenity","value":"school"}],"osmType":"node","osmId":123,"originalCoordinates":[-51.23,-30.03],"tags":{}},"geometry":{"type":"Point","coordinates":[-51.23,-30.03]}}]}' > /tmp/access-points.geojson
+          npm run db:import:access-points -- --input /tmp/access-points.geojson --dry-run
       - run: npm run build
