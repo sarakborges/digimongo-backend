@@ -1,6 +1,6 @@
-import { CreateAccessPointDto } from './dto/create-access-point.dto'
-import { AccessPointRow, AccessPointValues } from './access-point-row.type'
-import { getAccessPointCellId } from './access-point-cell.helper'
+import { CreateAccessPointDto } from './dto/create-access-point.dto.js'
+import { AccessPointRow, AccessPointValues } from './access-point-row.type.js'
+import { getAccessPointCellId } from './access-point-cell.helper.js'
 
 export function buildAccessPointValues(
   input: Partial<CreateAccessPointDto>,
