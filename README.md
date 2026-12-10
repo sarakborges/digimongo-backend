@@ -28,7 +28,8 @@ A documentação interativa fica em `http://localhost:3000/docs`.
 
 O endpoint de células aceita de 1 a 100 tokens S2 por chamada. Os tokens usam
 o mesmo nível 17 calculado no importador do frontend. A resposta é uma GeoJSON
-FeatureCollection compatível com a estrutura atual dos POIs do Digimongo.
+FeatureCollection compatível com a estrutura atual dos POIs do Digimongo,
+incluindo a atribuição e licença do OpenStreetMap.
 
 ## Administração manual
 

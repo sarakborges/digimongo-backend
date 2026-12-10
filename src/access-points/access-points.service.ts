@@ -33,6 +33,8 @@ export class AccessPointsService {
       type: 'FeatureCollection',
       name: 'Digimongo Access Points',
       source: 'OpenStreetMap',
+      license: 'ODbL',
+      attribution: '© OpenStreetMap contributors',
       features: result.rows.map(toGeoJsonFeature)
     }
   }
