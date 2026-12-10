@@ -1,9 +1,8 @@
 import 'dotenv/config'
 import { readdir, readFile } from 'node:fs/promises'
 import { join, resolve } from 'node:path'
-import pg from 'pg'
+import { Pool } from 'pg'
 
-const { Pool } = pg
 const connectionString = process.env.DATABASE_URL
 
 if (!connectionString) {

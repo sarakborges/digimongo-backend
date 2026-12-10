@@ -19,6 +19,30 @@ npm run start:dev
 
 A API fica disponível em `http://localhost:3000/api`. A documentação interativa fica em `http://localhost:3000/docs`.
 
+## Endpoints públicos
+
+| Método | Endpoint | Descrição |
+| --- | --- | --- |
+| GET | `/api/health` | Verifica API e conexão com o banco |
+| GET | `/api/access-points/version` | Retorna a versão global do banco |
+| GET | `/api/access-points/cells?cellIds=...` | Retorna os Access Points das células S2 informadas |
+
+O endpoint de células aceita de 1 a 100 tokens S2 por chamada. Os tokens usam o mesmo nível 17 calculado no importador do frontend. A resposta é uma GeoJSON FeatureCollection compatível com a estrutura atual dos POIs do Digimongo.
+
+## Administração manual
+
+A documentação Swagger fica em `/docs`. Use **Authorize** e informe a chave administrativa configurada em `ADMIN_API_KEY`.
+
+| Método | Endpoint | Descrição |
+| --- | --- | --- |
+| GET | `/api/admin/access-points` | Lista e filtra registros, com paginação |
+| GET | `/api/admin/access-points/{id}` | Consulta um registro |
+| POST | `/api/admin/access-points` | Cria um Access Point |
+| PATCH | `/api/admin/access-points/{id}` | Edita um Access Point |
+| DELETE | `/api/admin/access-points/{id}` | Remove um Access Point |
+
+Todas as operações administrativas exigem o cabeçalho `x-admin-api-key`. Criação, edição e remoção incrementam a versão global dentro da mesma transação da alteração. IDs com barra, como `node/123`, devem ser enviados com a barra codificada como `%2F` em chamadas HTTP.
+
 ## Deploy na Vercel
 
 A Vercel detecta NestJS automaticamente pelo entrypoint `src/main.ts`. Não é necessário criar um adaptador serverless nem configurar rewrites para a API.
@@ -40,17 +64,8 @@ O banco PostgreSQL é externo à Function da Vercel. O filesystem da Function n�
 | `FRONTEND_ORIGIN` | Origem permitida pelo CORS; aceita uma lista separada por vírgulas |
 | `PORT` | Porta local; fornecida pela Vercel em produção |
 
-## Decisões de dados
-
-- Os Access Points são indexados por célula S2 de nível 17, igual ao importador atual do Digimongo.
-- O cliente consulta a versão global em `GET /api/access-points/version`.
-- Os registros são obtidos por célula em `GET /api/access-points/cells?cellIds=...`.
-- Toda alteração administrativa incrementa a versão global na mesma transação da alteração.
-- Operações de leitura são públicas; operações de escrita exigem o cabeçalho `x-admin-api-key`.
-- Nenhum arquivo de dados geográficos é armazenado no repositório ou no filesystem da Function.
-
 ## Banco de dados
 
 A migration inicial está em `src/database/migrations`. Execute `npm run db:migrate` após criar o banco e antes do primeiro uso.
 
-O endpoint de documentação Swagger em `/docs` permite inspecionar e executar as operações administrativas. Use o botão **Authorize** para informar a chave administrativa.
+O banco deve ser PostgreSQL gerenciado ou local. A API não mantém dados no filesystem efêmero da Vercel. Qualquer rotina futura de importação em lote também deverá atualizar a versão global ao publicar os dados.

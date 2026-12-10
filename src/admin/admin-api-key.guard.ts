@@ -6,7 +6,6 @@ import {
 } from '@nestjs/common'
 import { ConfigService } from '@nestjs/config'
 import { timingSafeEqual } from 'node:crypto'
-import { Request } from 'express'
 
 @Injectable()
 export class AdminApiKeyGuard implements CanActivate {
@@ -14,7 +13,9 @@ export class AdminApiKeyGuard implements CanActivate {
 
   canActivate(context: ExecutionContext): boolean {
     const expected = this.config.get<string>('ADMIN_API_KEY')
-    const request = context.switchToHttp().getRequest<Request>()
+    const request = context.switchToHttp().getRequest<{
+      header: (name: string) => string | undefined
+    }>()
     const provided = request.header('x-admin-api-key')
 
     if (!expected) {
