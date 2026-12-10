@@ -18,7 +18,5 @@ jobs:
         with:
           node-version: 22
       - run: npm install
-      - run: npx prettier --write scripts/migrate.mjs src/access-points/access-point-write.helper.ts src/database/database.service.ts
-      - run: git diff -- scripts/migrate.mjs src/access-points/access-point-write.helper.ts src/database/database.service.ts
       - run: npm run format:check
       - run: npm run build

@@ -45,10 +45,9 @@ async function runMigrations() {
 
       try {
         await client.query(migration)
-        await client.query(
-          'INSERT INTO schema_migrations (name) VALUES ($1)',
-          [file]
-        )
+        await client.query('INSERT INTO schema_migrations (name) VALUES ($1)', [
+          file
+        ])
         await client.query('COMMIT')
         process.stdout.write('Aplicada: ' + file + '\n')
       } catch (error) {

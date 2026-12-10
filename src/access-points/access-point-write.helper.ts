@@ -1,8 +1,5 @@
 import { CreateAccessPointDto } from './dto/create-access-point.dto'
-import {
-  AccessPointRow,
-  AccessPointValues
-} from './access-point-row.type'
+import { AccessPointRow, AccessPointValues } from './access-point-row.type'
 import { getAccessPointCellId } from './access-point-cell.helper'
 
 export function buildAccessPointValues(
@@ -36,20 +33,20 @@ export function buildAccessPointValues(
       ? input.longitude
       : (current?.original_longitude ?? longitude))
   const osmType =
-    input.osmType === undefined ? current?.osm_type ?? null : input.osmType
+    input.osmType === undefined ? (current?.osm_type ?? null) : input.osmType
   const osmId =
     input.osmId === undefined
-      ? current?.osm_id ?? null
+      ? (current?.osm_id ?? null)
       : input.osmId === null
         ? null
         : String(input.osmId)
   const osmUrl =
     input.osmUrl === undefined
-      ? current?.osm_url ??
+      ? (current?.osm_url ??
         (osmType && osmId
           ? `https://www.openstreetmap.org/${osmType}/${osmId}`
-          : null)
-      : input.osmUrl ?? null
+          : null))
+      : (input.osmUrl ?? null)
   const categories =
     input.categories ??
     (input.category !== undefined || input.categoryValue !== undefined
@@ -68,8 +65,8 @@ export function buildAccessPointValues(
     osmUrl,
     imageUrl:
       input.imageUrl === undefined
-        ? current?.image_url ?? null
-        : input.imageUrl ?? null,
+        ? (current?.image_url ?? null)
+        : (input.imageUrl ?? null),
     latitude,
     longitude,
     originalLatitude,

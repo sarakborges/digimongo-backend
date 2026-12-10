@@ -7,12 +7,7 @@ import { ConfigService } from '@nestjs/config'
 import { Pool, PoolClient, QueryResult, QueryResultRow } from 'pg'
 
 export type QueryParameter =
-  | string
-  | number
-  | boolean
-  | null
-  | string[]
-  | Record<string, unknown>
+  string | number | boolean | null | string[] | Record<string, unknown>
 
 @Injectable()
 export class DatabaseService implements OnModuleDestroy {
