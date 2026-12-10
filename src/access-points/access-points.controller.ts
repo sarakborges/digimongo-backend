@@ -1,6 +1,6 @@
 import { Controller, Get, Header, Query } from '@nestjs/common'
 import { ApiOperation, ApiQuery, ApiTags } from '@nestjs/swagger'
-import { AccessPointsService } from './access-points.service'
+import { AccessPointsService } from './access-points.service.js'
 
 @ApiTags('access-points')
 @Controller('access-points')
