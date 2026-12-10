@@ -34,3 +34,9 @@ CREATE INDEX IF NOT EXISTS access_points_cell_id_idx
 
 CREATE INDEX IF NOT EXISTS access_points_name_idx
   ON access_points (name);
+
+ALTER TABLE database_metadata ENABLE ROW LEVEL SECURITY;
+ALTER TABLE access_points ENABLE ROW LEVEL SECURITY;
+
+REVOKE ALL ON TABLE database_metadata FROM anon, authenticated;
+REVOKE ALL ON TABLE access_points FROM anon, authenticated;
