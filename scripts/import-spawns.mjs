@@ -125,6 +125,14 @@ async function importDataset() {
       fetchJson(manifest.files.nestPools)
     ])
 
+    const normalizedProfiles = profiles.map((profile) => ({
+      id: profile.id,
+      version: profile.version,
+      pool_id: profile.poolId,
+      spawn_interval_seconds: profile.spawnIntervalSeconds,
+      encounter_duration_seconds: profile.encounterDurationSeconds
+    }))
+
     const spawnPoints = spawnPointsData.features.map((feature) => {
       const properties = feature.properties
       const [longitude, latitude] = feature.geometry.coordinates
@@ -235,7 +243,7 @@ async function importDataset() {
            pool_id = EXCLUDED.pool_id,
            spawn_interval_seconds = EXCLUDED.spawn_interval_seconds,
            encounter_duration_seconds = EXCLUDED.encounter_duration_seconds`,
-        [JSON.stringify(profiles)]
+        [JSON.stringify(normalizedProfiles)]
       )
 
       const allPools = [
