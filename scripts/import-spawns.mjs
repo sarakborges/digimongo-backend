@@ -8,7 +8,7 @@ function readArgument(name, fallback) {
   return index >= 0 ? process.argv[index + 1] : fallback
 }
 
-const sourceRef = readArgument('--ref', 'main')
+const sourceRef = readArgument('--ref', 'c2bd5dcd140c28ddbcb36bb83ab4bbe4abd8f1a2')
 const replaceDataset = process.argv.includes('--replace')
 const connectionString = process.env.DATABASE_URL
 
