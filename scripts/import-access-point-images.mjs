@@ -3,7 +3,7 @@ import { mkdir, readFile, writeFile } from 'node:fs/promises'
 import { dirname, resolve } from 'node:path'
 import { Pool } from 'pg'
 
-const BUCKET = 'access-point-images'
+const BUCKET = 'digimongo-access-point-images'
 const API_USER_AGENT =
   'Digimongo-Access-Point-Images/1.0 (+https://github.com/sarakborges/digimongo-backend)'
 const CACHE_DIR = resolve('.cache/access-point-images')
@@ -401,7 +401,7 @@ async function ensureBucket(config) {
     const bucket = await existing.json()
     if (bucket.public !== true) {
       throw new Error(
-        'O bucket access-point-images já existe, mas não é público. Ajuste-o no Supabase Storage.'
+        `O bucket ${BUCKET} já existe, mas não é público. Ajuste-o no Supabase Storage.`
       )
     }
 
