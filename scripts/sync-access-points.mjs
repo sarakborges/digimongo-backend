@@ -73,8 +73,7 @@ function parseArguments() {
       if (!options.region || options.region.startsWith('--')) {
         throw new Error('--region precisa receber um ID de região.')
       }
-    }
-    else if (argument === '--reimport-region') {
+    } else if (argument === '--reimport-region') {
       options.reimportRegion = process.argv[++index]
       if (!options.reimportRegion) {
         throw new Error('--reimport-region precisa receber um ID de região.')
@@ -86,8 +85,12 @@ function parseArguments() {
         throw new Error('--reimport-region precisa receber um ID de região.')
       }
       options.region = options.reimportRegion
-    } else if (argument.startsWith('--region='))
+    } else if (argument.startsWith('--region=')) {
       options.region = argument.slice(9)
+      if (!options.region) {
+        throw new Error('--region precisa receber um ID de região.')
+      }
+    }
     else if (argument === '--max-regions') {
       options.maxRegions = Number(process.argv[++index])
     } else if (argument.startsWith('--max-regions=')) {
