@@ -1,3 +1,4 @@
+import 'dotenv/config'
 import { writeGeoJSONSeq } from '@tilemaker-rs/node'
 import { spawnSync } from 'node:child_process'
 import { createReadStream, createWriteStream } from 'node:fs'
