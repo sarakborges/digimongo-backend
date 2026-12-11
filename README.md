@@ -47,14 +47,38 @@ Criação, edição e remoção incrementam a versão global dentro da mesma
 transação da alteração. IDs com barra, como `node/123`, devem ser enviados
 com a barra codificada como `%2F` em chamadas HTTP.
 
-## Importação local de Access Points
+## Sincronização de Access Points com OpenStreetMap
 
-O importador lê o GeoJSON produzido pelo repositório frontend sem carregar
-o arquivo inteiro na memória. Os dados permanecem locais e não são enviados
-ao GitHub. Execute primeiro uma simulação:
+O sincronizador que antes ficava no frontend agora roda neste repositório. Ele consulta o catálogo Geofabrik, baixa os extratos regionais PBF, extrai os objetos OSM relevantes, gera um GeoJSON local em `.cache/pois-import/` e importa os registros no PostgreSQL. Os arquivos de dados não são enviados ao GitHub.
+
+Liste as regiões disponíveis:
 
 ```bash
-npm run db:import:access-points -- --input ../digimongo/public/data/pois.geojson --dry-run
+npm run db:sync:access-points -- --list-regions
+```
+
+Faça primeiro uma simulação limitada a uma região:
+
+```bash
+npm run db:sync:access-points -- --region <id-da-regiao> --max-regions 1 --dry-run
+```
+
+Para importar de verdade, configure `DATABASE_URL` e `DATABASE_SSL` no `.env` do backend e execute o mesmo comando sem `--dry-run`:
+
+```bash
+npm run db:sync:access-points -- --region <id-da-regiao> --max-regions 1
+```
+
+O estado de cada região fica salvo em `.cache/pois-import/state.json`. Execuções seguintes continuam pelas regiões pendentes; `--reimport-region <id>` força a extração novamente. O importador faz upsert por ID OSM e incrementa a versão global após a transação. Não use substituição global para sincronizar uma região.
+
+Opções adicionais: `--refresh-index` atualiza o catálogo Geofabrik; `--no-import` gera somente o GeoJSON local; `--max-regions <n>` limita a quantidade de extratos processados por execução.
+
+## Importação manual de GeoJSON
+
+O importador manual continua disponível para arquivos GeoJSON externos ou já preparados. Ele lê o arquivo sem carregá-lo inteiro na memória. Execute primeiro uma simulação:
+
+```bash
+npm run db:import:access-points -- --input .cache/pois-import/pois.geojson --dry-run
 ```
 
 Para publicar os registros, configure `DATABASE_URL` e `DATABASE_SSL` no
