@@ -177,3 +177,33 @@ A migration inicial está em `src/database/migrations`. Execute
 
 O banco deve ser PostgreSQL gerenciado ou local. A API não mantém dados no
 filesystem efêmero da Vercel.
+
+## Gameplay e dados do jogador
+
+O backend mantém os encontros naturais e o estado individual de cada jogador:
+
+- `GET /api/spawns/nearby?latitude=...&longitude=...&radiusMeters=...`: retorna encontros ativos próximos.
+- `POST /api/players/session`: cria ou restaura uma sessão anônima e importa o estado local legado no primeiro acesso.
+- `GET /api/players/state`: carrega os dados persistidos. Requer `Authorization: Bearer <token>`.
+- `PATCH /api/players/state`: atualiza as seções do estado do jogador. Requer o mesmo Bearer token.
+
+O token identifica uma instalação anônima e não representa uma conta recuperável. O frontend mantém somente esse token no `localStorage`; perfil, coleção, Digitamas e estado individual de spawn ficam no PostgreSQL. O backend armazena somente o hash SHA-256 do token.
+
+## Importar o mundo de spawns
+
+Após executar as migrations, gere o dataset municipal e importe-o:
+
+```bash
+npm run db:generate:spawns
+npm run db:import:spawns -- --input-dir .cache/spawns-import/porto-alegre/dataset
+```
+
+O gerador usa Nominatim e Overpass do OpenStreetMap para produzir spawn points, habitats e nests de Porto Alegre. O cache fica em `.cache/spawns-import/porto-alegre/`; execute novamente para retomar tiles concluídos, use `--max-tiles 3` para limitar uma execução ou `--refresh` para refazer a coleta. Os arquivos de configuração de perfis, pools e modificadores são copiados da revisão de origem fixada no script.
+
+Também é possível importar diretamente o dataset versionado originalmente no frontend, sem gerar novamente a região:
+
+```bash
+npm run db:import:spawns
+```
+
+O importador aceita `--input-dir <diretório>` para ler arquivos locais ou `--ref <branch-ou-tag-ou-commit>` para selecionar uma revisão remota. A importação padrão faz upsert; use `--replace` somente quando desejar substituir o dataset inteiro e apagar as instâncias geradas. A API consulta o PostgreSQL e devolve somente encontros ativos próximos; o frontend não transfere arquivos geográficos.
