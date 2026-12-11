@@ -59,7 +59,8 @@ function parseArguments() {
     listRegions: false,
     reimportRegion: null,
     dryRun: false,
-    noImport: false
+    noImport: false,
+    skipImages: false
   }
 
   for (let index = 2; index < process.argv.length; index += 1) {
@@ -68,6 +69,7 @@ function parseArguments() {
     if (argument === '--refresh-index') options.refreshIndex = true
     else if (argument === '--dry-run') options.dryRun = true
     else if (argument === '--no-import') options.noImport = true
+    else if (argument === '--skip-images') options.skipImages = true
     else if (argument === '--list-regions') options.listRegions = true
     else if (argument === '--region') {
       options.region = process.argv[++index]
@@ -892,6 +894,32 @@ async function main() {
     throw new Error(
       `A importação no PostgreSQL falhou (código ${importResult.status ?? 'desconhecido'}).`
     )
+  }
+
+  if (!options.dryRun && !options.skipImages) {
+    const hasStorageCredentials =
+      process.env.SUPABASE_URL &&
+      (process.env.SUPABASE_SECRET_KEY ||
+        process.env.SUPABASE_SERVICE_ROLE_KEY)
+
+    if (!hasStorageCredentials) {
+      process.stdout.write(
+        'Imagens não importadas: configure SUPABASE_URL e SUPABASE_SECRET_KEY no .env.\n'
+      )
+    } else {
+      process.stdout.write('Importando imagens licenciadas dos Access Points...\n')
+      const imageResult = spawnSync(
+        process.execPath,
+        ['scripts/import-access-point-images.mjs'],
+        { stdio: 'inherit' }
+      )
+      if (imageResult.error) throw imageResult.error
+      if (imageResult.status !== 0) {
+        throw new Error(
+          `A importação de imagens falhou (código ${imageResult.status ?? 'desconhecido'}).`
+        )
+      }
+    }
   }
 }
 
