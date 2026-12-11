@@ -60,13 +60,13 @@ npm run db:sync:access-points -- --list-regions
 Faça primeiro uma simulação limitada a uma região:
 
 ```bash
-npm run db:sync:access-points -- --region <id-da-regiao> --max-regions 1 --dry-run
+npm run db:sync:access-points -- --region ID_DA_REGIAO --max-regions 1 --dry-run
 ```
 
 Para importar de verdade, configure `DATABASE_URL` e `DATABASE_SSL` no `.env` do backend e execute o mesmo comando sem `--dry-run`:
 
 ```bash
-npm run db:sync:access-points -- --region <id-da-regiao> --max-regions 1
+npm run db:sync:access-points -- --region ID_DA_REGIAO --max-regions 1
 ```
 
 O estado de cada região fica salvo em `.cache/pois-import/state.json`. Execuções seguintes continuam pelas regiões pendentes; `--reimport-region <id>` força a extração novamente. O importador faz upsert por ID OSM e incrementa a versão global após a transação. Não use substituição global para sincronizar uma região.
