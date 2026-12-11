@@ -291,7 +291,7 @@ function getImageMetadata(page) {
     host = ''
   }
 
-  if (host !== 'upload.wikimedia.org') {
+  if (!['upload.wikimedia.org', 'thumb.wikimedia.org'].includes(host)) {
     return {
       usable: false,
       reason: 'A URL da miniatura não pertence ao Wikimedia Commons.',
