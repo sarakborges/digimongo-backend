@@ -144,7 +144,21 @@ function getCommonsTitle(value) {
 
   try {
     const url = new URL(candidate)
-    if (url.hostname.toLowerCase() !== 'commons.wikimedia.org') return null
+    const hostname = url.hostname.toLowerCase()
+
+    if (hostname === 'upload.wikimedia.org') {
+      const segments = url.pathname.split('/').filter(Boolean)
+      const commonsIndex = segments.indexOf('commons')
+      if (commonsIndex === -1) return null
+
+      const isThumbnail = segments[commonsIndex + 1] === 'thumb'
+      const fileSegment = segments.at(-1 - Number(isThumbnail))
+      if (!fileSegment) return null
+
+      return 'File:' + decodeURIComponent(fileSegment).replaceAll('_', ' ')
+    }
+
+    if (hostname !== 'commons.wikimedia.org') return null
 
     const wikiMatch = url.pathname.match(/^\/wiki\/(?:File|Image):(.+)$/i)
     const specialMatch = url.pathname.match(
@@ -856,7 +870,8 @@ async function importTaggedImages(pool, options) {
        AND (
          tags ? 'wikimedia_commons' OR
          tags->>'image' ~* '^(file|image):' OR
-         tags->>'image' ~* '^https?://commons\\.wikimedia\\.org/'
+         tags->>'image' ~* '^https?://commons\\.wikimedia\\.org/' OR
+         tags->>'image' ~* '^https?://upload\\.wikimedia\\.org/wikipedia/commons/'
        )
      ORDER BY name, id`,
     [statusValues]
