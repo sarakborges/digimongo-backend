@@ -82,7 +82,7 @@ As imagens aprovadas são copiadas para o bucket público `digimongo-access-poin
 Configure no backend:
 
 - `SUPABASE_URL`: URL do projeto Supabase do Nexus2 (`https://ndluvfaexfdbhwnwooip.supabase.co`), onde está o bucket compartilhado.
-- `SUPABASE_SECRET_KEY`: chave secreta de servidor desse mesmo projeto Nexus2. A chave antiga `SUPABASE_SERVICE_ROLE_KEY` também é aceita. Nunca exponha essa chave no frontend.
+- `SUPABASE_STORAGE_SECRET_KEY`: chave secreta de servidor do projeto Nexus2, com permissão para enviar arquivos ao Storage. `SUPABASE_SECRET_KEY` e `SUPABASE_SERVICE_ROLE_KEY` continuam aceitas como alternativas legadas. Nunca exponha essa chave no frontend.
 
 O PostgreSQL dos Access Points continua separado: `DATABASE_URL` aponta para o banco do Digimongo; somente o Storage de imagens usa o projeto Nexus2.
 
