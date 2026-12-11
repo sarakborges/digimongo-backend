@@ -24,7 +24,7 @@ export class AuthService {
         'SUPABASE_URL',
         'https://iehpzhgxnmfdzzibrobg.supabase.co'
       )
-      .replace(/\\/+$/, '')
+      .replace(/\/+$/, '')
     this.apiKey =
       config.get<string>('SUPABASE_PUBLISHABLE_KEY') ||
       config.get<string>('SUPABASE_SERVICE_ROLE_KEY') ||
