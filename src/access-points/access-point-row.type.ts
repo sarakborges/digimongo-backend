@@ -14,6 +14,15 @@ export type AccessPointRow = {
   available: boolean
   osm_url: string | null
   image_url: string | null
+  image_source: string | null
+  image_license: string | null
+  image_license_url: string | null
+  image_attribution: string | null
+  image_page_url: string | null
+  image_storage_path: string | null
+  image_import_status: string
+  image_error: string | null
+  image_checked_at: Date | null
   latitude: number
   longitude: number
   original_latitude: number
