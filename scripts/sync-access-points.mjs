@@ -90,8 +90,7 @@ function parseArguments() {
       if (!options.region) {
         throw new Error('--region precisa receber um ID de região.')
       }
-    }
-    else if (argument === '--max-regions') {
+    } else if (argument === '--max-regions') {
       options.maxRegions = Number(process.argv[++index])
     } else if (argument.startsWith('--max-regions=')) {
       options.maxRegions = Number(argument.slice(14))
