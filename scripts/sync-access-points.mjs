@@ -845,11 +845,13 @@ async function main() {
   if (!options.dryRun && !options.skipImages) {
     const hasStorageCredentials =
       process.env.SUPABASE_URL &&
-      (process.env.SUPABASE_SECRET_KEY || process.env.SUPABASE_SERVICE_ROLE_KEY)
+      (process.env.SUPABASE_STORAGE_SECRET_KEY ||
+        process.env.SUPABASE_SECRET_KEY ||
+        process.env.SUPABASE_SERVICE_ROLE_KEY)
 
     if (!hasStorageCredentials) {
       process.stdout.write(
-        'Imagens não importadas: configure SUPABASE_URL e SUPABASE_SECRET_KEY no .env.\n'
+        'Imagens não importadas: configure SUPABASE_URL e SUPABASE_STORAGE_SECRET_KEY no .env.\n'
       )
     } else {
       process.stdout.write(
