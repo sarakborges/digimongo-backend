@@ -400,8 +400,17 @@ function resolveSpecies(
 ): { speciesId: string; applicable: SpawnModifierRow[] } | null {
   const applicable = modifiers
     .filter((modifier) => matchesModifier(modifier, context))
-    .sort((first, second) => first.id.localeCompare(second.id))
-  const entries = applyModifiers(pool.entries, applicable)
+    .sort((first, second) =>
+      first.id < second.id ? -1 : first.id > second.id ? 1 : 0
+    )
+  const orderedEntries = [...pool.entries].sort((first, second) =>
+    first.speciesId < second.speciesId
+      ? -1
+      : first.speciesId > second.speciesId
+        ? 1
+        : 0
+  )
+  const entries = applyModifiers(orderedEntries, applicable)
   const random = createSeededRandom(
     createSpawnSeed(point.id, startsAt, profile, pool, applicable, context)
   )
