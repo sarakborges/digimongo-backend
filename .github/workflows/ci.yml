@@ -18,12 +18,11 @@ jobs:
         with:
           node-version: 22
       - run: npm install
-      - name: Generate spawn script formatting
-        run: npx prettier --write scripts/generate-spawns.mjs scripts/import-spawns.mjs README.md && git diff -- scripts/generate-spawns.mjs scripts/import-spawns.mjs README.md
       - run: npm run format:check
       - run: node --check scripts/geojson-feature-reader.mjs
       - run: node --check scripts/import-access-points.mjs
       - run: node --check scripts/sync-access-points.mjs
       - run: node --check scripts/import-access-point-images.mjs
+      - run: node --check scripts/generate-spawns.mjs
       - run: node --check scripts/import-spawns.mjs
       - run: npm run build
