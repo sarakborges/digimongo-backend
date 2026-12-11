@@ -321,7 +321,7 @@ async function fetchFileMetadata(title) {
     {
       prop: 'imageinfo|categories',
       titles: title,
-      iiprop: 'url|extmetadata',
+      iiprop: 'url|mime|extmetadata',
       iiurlwidth: 800,
       cllimit: 10
     },
@@ -377,11 +377,18 @@ async function downloadImage(metadata) {
 }
 
 function storageHeaders(config, contentType) {
-  return {
+  const headers = {
     apikey: config.key,
-    Authorization: 'Bearer ' + config.key,
     'Content-Type': contentType
   }
+
+  // New Supabase secret keys are opaque API keys, not JWTs.
+  // The gateway translates them; passing one as Bearer causes Invalid Compact JWS.
+  if (!config.key.startsWith('sb_secret_')) {
+    headers.Authorization = 'Bearer ' + config.key
+  }
+
+  return headers
 }
 
 async function ensureBucket(config) {
@@ -710,7 +717,7 @@ async function fetchReviewMetadata(titles, cache, options) {
       {
         prop: 'imageinfo|categories',
         titles: batch.join('|'),
-        iiprop: 'url|extmetadata',
+        iiprop: 'url|mime|extmetadata',
         iiurlwidth: 640,
         cllimit: 10
       },
