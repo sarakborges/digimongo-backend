@@ -68,7 +68,12 @@ function parseArguments() {
     else if (argument === '--dry-run') options.dryRun = true
     else if (argument === '--no-import') options.noImport = true
     else if (argument === '--list-regions') options.listRegions = true
-    else if (argument === '--region') options.region = process.argv[++index]
+    else if (argument === '--region') {
+      options.region = process.argv[++index]
+      if (!options.region || options.region.startsWith('--')) {
+        throw new Error('--region precisa receber um ID de região.')
+      }
+    }
     else if (argument === '--reimport-region') {
       options.reimportRegion = process.argv[++index]
       if (!options.reimportRegion) {
@@ -98,6 +103,16 @@ function parseArguments() {
     options.maxRegions <= 0
   ) {
     throw new Error('--max-regions precisa ser um número inteiro positivo.')
+  }
+
+  if (
+    !options.listRegions &&
+    !options.region &&
+    options.maxRegions === Number.POSITIVE_INFINITY
+  ) {
+    throw new Error(
+      'Informe --region <id> ou limite a execução com --max-regions <n>. Use --list-regions para consultar as regiões disponíveis.'
+    )
   }
 
   return options
