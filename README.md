@@ -77,12 +77,14 @@ Quando as variáveis `SUPABASE_URL` e `SUPABASE_SECRET_KEY` estiverem configurad
 
 ## Imagens dos Access Points
 
-As imagens aprovadas são copiadas para o bucket público `access-point-images` do Supabase Storage. O sincronizador cria o bucket se ainda não existir. São aceitas imagens JPEG, PNG e WebP de até 2 MB, com licença CC0, domínio público, CC BY ou CC BY-SA e os metadados de autoria/licença são mantidos no banco. A versão global do banco é incrementada quando uma imagem é atualizada, invalidando o cache local do mapa.
+As imagens aprovadas são copiadas para o bucket público `digimongo-access-point-images` do projeto Supabase compartilhado com o Nexus2. O sincronizador cria o bucket se ainda não existir. São aceitas imagens JPEG, PNG e WebP de até 2 MB, com licença CC0, domínio público, CC BY ou CC BY-SA e os metadados de autoria/licença são mantidos no banco. A versão global do banco é incrementada quando uma imagem é atualizada, invalidando o cache local do mapa.
 
 Configure no backend:
 
-- `SUPABASE_URL`: URL do projeto Supabase.
-- `SUPABASE_SECRET_KEY`: chave secreta de servidor do projeto. A chave antiga `SUPABASE_SERVICE_ROLE_KEY` também é aceita. Nunca exponha essa chave no frontend.
+- `SUPABASE_URL`: URL do projeto Supabase do Nexus2 (`https://ndluvfaexfdbhwnwooip.supabase.co`), onde está o bucket compartilhado.
+- `SUPABASE_SECRET_KEY`: chave secreta de servidor desse mesmo projeto Nexus2. A chave antiga `SUPABASE_SERVICE_ROLE_KEY` também é aceita. Nunca exponha essa chave no frontend.
+
+O PostgreSQL dos Access Points continua separado: `DATABASE_URL` aponta para o banco do Digimongo; somente o Storage de imagens usa o projeto Nexus2.
 
 Para encontrar fotos georreferenciadas próximas, gere um relatório de revisão. A busca usa uma amostra distribuída por categoria, com 20 Access Points e raio padrão de 100 metros:
 
@@ -148,7 +150,9 @@ API.
 1. Importe este repositório como um projeto na Vercel.
 2. Configure `DATABASE_URL`, `DATABASE_SSL`, `ADMIN_API_KEY`,
    `FRONTEND_ORIGIN`, `SUPABASE_URL` e `SUPABASE_SECRET_KEY` nas variáveis de
-   ambiente de produção.
+   ambiente de produção. Para `SUPABASE_URL` e `SUPABASE_SECRET_KEY`, use o
+   projeto Nexus2 que hospeda o bucket compartilhado; mantenha `DATABASE_URL`
+   apontando para o PostgreSQL do Digimongo.
 3. Use uma URL de conexão PostgreSQL com pooler, quando oferecida pelo provedor.
 4. Execute as migrations com `npm run db:migrate` antes de usar a API.
 
@@ -161,7 +165,7 @@ não é usado para persistir Access Points.
 - `DATABASE_SSL`: defina `true` para conexões que exigem TLS.
 - `ADMIN_API_KEY`: chave exigida nas operações administrativas.
 - `FRONTEND_ORIGIN`: origens permitidas pelo CORS, separadas por vírgulas.
-- `SUPABASE_URL`: URL do projeto Supabase usado pelo Storage.
+- `SUPABASE_URL`: URL do projeto Supabase do Nexus2 usado pelo Storage.
 - `SUPABASE_SECRET_KEY`: chave secreta usada somente no backend para enviar imagens.
 - `SUPABASE_SERVICE_ROLE_KEY`: alternativa legada à chave secreta nova.
 - `PORT`: porta local; fornecida pela Vercel em produção.
