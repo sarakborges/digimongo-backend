@@ -185,7 +185,54 @@ function buildInsertQuery(batch) {
       categories = EXCLUDED.categories,
       available = EXCLUDED.available,
       osm_url = EXCLUDED.osm_url,
-      image_url = EXCLUDED.image_url,
+      image_url = CASE
+        WHEN access_points.tags IS DISTINCT FROM EXCLUDED.tags
+          THEN EXCLUDED.image_url
+        ELSE COALESCE(EXCLUDED.image_url, access_points.image_url)
+      END,
+      image_source = CASE
+        WHEN access_points.tags IS DISTINCT FROM EXCLUDED.tags THEN NULL
+        ELSE access_points.image_source
+      END,
+      image_license = CASE
+        WHEN access_points.tags IS DISTINCT FROM EXCLUDED.tags THEN NULL
+        ELSE access_points.image_license
+      END,
+      image_license_url = CASE
+        WHEN access_points.tags IS DISTINCT FROM EXCLUDED.tags THEN NULL
+        ELSE access_points.image_license_url
+      END,
+      image_attribution = CASE
+        WHEN access_points.tags IS DISTINCT FROM EXCLUDED.tags THEN NULL
+        ELSE access_points.image_attribution
+      END,
+      image_page_url = CASE
+        WHEN access_points.tags IS DISTINCT FROM EXCLUDED.tags THEN NULL
+        ELSE access_points.image_page_url
+      END,
+      image_storage_path = CASE
+        WHEN access_points.tags IS DISTINCT FROM EXCLUDED.tags THEN NULL
+        ELSE access_points.image_storage_path
+      END,
+      image_import_status = CASE
+        WHEN access_points.tags IS DISTINCT FROM EXCLUDED.tags THEN
+          CASE
+            WHEN EXCLUDED.tags ? 'wikimedia_commons'
+              OR EXCLUDED.tags->>'image' ~* '^(file|image):'
+              OR EXCLUDED.tags->>'image' ~* '^https?://commons\\.wikimedia\\.org/'
+              THEN 'pending'
+            ELSE 'skipped'
+          END
+        ELSE access_points.image_import_status
+      END,
+      image_error = CASE
+        WHEN access_points.tags IS DISTINCT FROM EXCLUDED.tags THEN NULL
+        ELSE access_points.image_error
+      END,
+      image_checked_at = CASE
+        WHEN access_points.tags IS DISTINCT FROM EXCLUDED.tags THEN NULL
+        ELSE access_points.image_checked_at
+      END,
       latitude = EXCLUDED.latitude,
       longitude = EXCLUDED.longitude,
       original_latitude = EXCLUDED.original_latitude,

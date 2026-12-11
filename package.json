@@ -12,8 +12,10 @@
     "start:prod": "node dist/main.js",
     "db:migrate": "node scripts/migrate.mjs",
     "db:import:access-points": "node scripts/import-access-points.mjs",
+    "db:import:access-point-images": "node scripts/import-access-point-images.mjs",
     "format": "prettier --write .",
-    "format:check": "prettier --check ."
+    "format:check": "prettier --check .",
+    "db:sync:access-points": "node scripts/sync-access-points.mjs"
   },
   "dependencies": {
     "@nestjs/common": "12.6.3",
@@ -31,6 +33,7 @@
   },
   "devDependencies": {
     "@nestjs/cli": "12.0.15",
+    "@tilemaker-rs/node": "^0.1.0",
     "@types/node": "22.19.3",
     "@types/pg": "8.15.5",
     "prettier": "3.10.2",

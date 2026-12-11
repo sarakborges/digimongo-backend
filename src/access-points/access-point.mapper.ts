@@ -12,6 +12,11 @@ export function toAdminAccessPoint(row: AccessPointRow) {
     available: row.available,
     osmUrl: row.osm_url,
     imageUrl: row.image_url,
+    imageSource: row.image_source,
+    imageLicense: row.image_license,
+    imageLicenseUrl: row.image_license_url,
+    imageAttribution: row.image_attribution,
+    imagePageUrl: row.image_page_url,
     latitude: row.latitude,
     longitude: row.longitude,
     originalLatitude: row.original_latitude,
@@ -38,6 +43,14 @@ export function toGeoJsonFeature(row: AccessPointRow) {
       available: row.available,
       osmUrl: row.osm_url,
       ...(row.image_url ? { imageUrl: row.image_url } : {}),
+      ...(row.image_attribution
+        ? { imageAttribution: row.image_attribution }
+        : {}),
+      ...(row.image_license ? { imageLicense: row.image_license } : {}),
+      ...(row.image_license_url
+        ? { imageLicenseUrl: row.image_license_url }
+        : {}),
+      ...(row.image_page_url ? { imagePageUrl: row.image_page_url } : {}),
       originalCoordinates: [row.original_longitude, row.original_latitude],
       tags: row.tags ?? {}
     },
