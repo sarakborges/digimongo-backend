@@ -21,19 +21,19 @@ export class AuthService {
   constructor(config: ConfigService) {
     this.supabaseUrl = config
       .get<string>(
-        'SUPABASE_URL',
+        'AUTH_SUPABASE_URL',
         'https://iehpzhgxnmfdzzibrobg.supabase.co'
       )
       .replace(/\/+$/, '')
     this.apiKey =
-      config.get<string>('SUPABASE_PUBLISHABLE_KEY') ||
-      config.get<string>('SUPABASE_SERVICE_ROLE_KEY') ||
-      config.get<string>('SUPABASE_SECRET_KEY') ||
+      config.get<string>('AUTH_SUPABASE_PUBLISHABLE_KEY') ||
+      config.get<string>('AUTH_SUPABASE_SERVICE_ROLE_KEY') ||
+      config.get<string>('AUTH_SUPABASE_SECRET_KEY') ||
       ''
 
     if (!this.apiKey) {
       throw new Error(
-        'Configure SUPABASE_PUBLISHABLE_KEY ou SUPABASE_SERVICE_ROLE_KEY.'
+        'Configure AUTH_SUPABASE_PUBLISHABLE_KEY ou AUTH_SUPABASE_SERVICE_ROLE_KEY.'
       )
     }
   }
