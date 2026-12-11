@@ -1,4 +1,8 @@
-import { Injectable, UnauthorizedException, BadRequestException } from '@nestjs/common'
+import {
+  BadRequestException,
+  Injectable,
+  UnauthorizedException
+} from '@nestjs/common'
 import { ConfigService } from '@nestjs/config'
 
 type AuthSession = {
@@ -15,9 +19,23 @@ export class AuthService {
   private readonly apiKey: string
 
   constructor(config: ConfigService) {
-    this.supabaseUrl = config.get<string>('SUPABASE_URL', 'https://iehpzhgxnmfdzzibrobg.supabase.co').replace(/\/+$/, '')
-    this.apiKey = config.get<string>('SUPABASE_PUBLISHABLE_KEY') || config.get<string>('SUPABASE_STORAGE_SECRET_KEY') || ''
-    if (!this.apiKey) throw new Error('SUPABASE_PUBLISHABLE_KEY ou SUPABASE_STORAGE_SECRET_KEY não configurada.')
+    this.supabaseUrl = config
+      .get<string>(
+        'SUPABASE_URL',
+        'https://iehpzhgxnmfdzzibrobg.supabase.co'
+      )
+      .replace(/\\/+$/, '')
+    this.apiKey =
+      config.get<string>('SUPABASE_PUBLISHABLE_KEY') ||
+      config.get<string>('SUPABASE_SERVICE_ROLE_KEY') ||
+      config.get<string>('SUPABASE_SECRET_KEY') ||
+      ''
+
+    if (!this.apiKey) {
+      throw new Error(
+        'Configure SUPABASE_PUBLISHABLE_KEY ou SUPABASE_SERVICE_ROLE_KEY.'
+      )
+    }
   }
 
   async register(email: string, password: string) {
@@ -27,35 +45,58 @@ export class AuthService {
   }
 
   async login(email: string, password: string): Promise<AuthSession> {
-    const result = await this.request('/auth/v1/token?grant_type=password', { email, password })
-    if (!result.ok) throw new UnauthorizedException(await this.getError(result))
+    const result = await this.request(
+      '/auth/v1/token?grant_type=password',
+      { email, password }
+    )
+    if (!result.ok) {
+      throw new UnauthorizedException(await this.getError(result))
+    }
     return result.json() as Promise<AuthSession>
   }
 
   async refresh(refreshToken: string): Promise<AuthSession> {
-    const result = await this.request('/auth/v1/token?grant_type=refresh_token', { refresh_token: refreshToken })
-    if (!result.ok) throw new UnauthorizedException(await this.getError(result))
+    const result = await this.request(
+      '/auth/v1/token?grant_type=refresh_token',
+      { refresh_token: refreshToken }
+    )
+    if (!result.ok) {
+      throw new UnauthorizedException(await this.getError(result))
+    }
     return result.json() as Promise<AuthSession>
   }
 
   async getUser(accessToken: string): Promise<{ id: string; email?: string }> {
     const response = await fetch(`${this.supabaseUrl}/auth/v1/user`, {
-      headers: { apikey: this.apiKey, Authorization: `Bearer ${accessToken}` }
+      headers: {
+        apikey: this.apiKey,
+        Authorization: `Bearer ${accessToken}`
+      }
     })
-    if (!response.ok) throw new UnauthorizedException('Sessão inválida ou expirada.')
+    if (!response.ok) {
+      throw new UnauthorizedException('Sessão inválida ou expirada.')
+    }
     return response.json()
   }
 
   private request(path: string, body: Record<string, string>) {
     return fetch(`${this.supabaseUrl}${path}`, {
       method: 'POST',
-      headers: { apikey: this.apiKey, 'Content-Type': 'application/json' },
+      headers: {
+        apikey: this.apiKey,
+        'Content-Type': 'application/json'
+      },
       body: JSON.stringify(body)
     })
   }
 
   private async getError(response: Response) {
     const body = await response.json().catch(() => ({}))
-    return body.msg || body.message || body.error_description || 'Não foi possível autenticar.'
+    return (
+      body.msg ||
+      body.message ||
+      body.error_description ||
+      'Não foi possível autenticar.'
+    )
   }
 }
