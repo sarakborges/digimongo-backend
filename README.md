@@ -177,3 +177,27 @@ A migration inicial está em `src/database/migrations`. Execute
 
 O banco deve ser PostgreSQL gerenciado ou local. A API não mantém dados no
 filesystem efêmero da Vercel.
+
+
+## Gameplay e dados do jogador
+
+O backend também mantém os encontros naturais e o estado de cada jogador:
+
+- `GET /api/spawns/nearby?latitude=...&longitude=...&radiusMeters=150`: retorna encontros ativos dentro do raio solicitado.
+- `POST /api/players/session`: cria ou restaura uma sessão anônima enviando um token aleatório e o estado local legado, se existir.
+- `GET /api/players/state`: carrega os dados do jogador. Requer `Authorization: Bearer <token>`.
+- `PATCH /api/players/state`: persiste as seções alteradas do jogador. Requer o mesmo Bearer token.
+
+O token identifica uma instalação anônima e não é uma conta recuperável. O cliente deve manter somente esse token no `localStorage`; perfil, coleção, Digitamas e estado de encontros são mantidos no PostgreSQL. O backend grava somente o hash SHA-256 do token.
+
+## Importar o mundo de spawns
+
+Após executar as migrations:
+
+```bash
+npm run db:import:spawns
+```
+
+O importador baixa o manifesto e os arquivos JSON/GeoJSON versionados no repositório `sarakborges/digimongo`, e importa pontos, habitats, nests, perfis, pools e modificadores em uma transação. Por padrão, usa a branch `main`; selecione outra revisão com `--ref <branch-ou-tag>`.
+
+A importação faz upsert. Use `--replace` somente quando desejar substituir todo o dataset e apagar as instâncias geradas. O backend consulta o banco e devolve apenas encontros ativos próximos; não transfere os arquivos geográficos ao frontend.

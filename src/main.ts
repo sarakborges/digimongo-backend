@@ -16,7 +16,7 @@ async function bootstrap() {
   app.setGlobalPrefix('api')
   app.enableCors({
     origin: allowedOrigins.length ? allowedOrigins : false,
-    allowedHeaders: ['Content-Type', 'x-admin-api-key'],
+    allowedHeaders: ['Content-Type', 'Authorization', 'x-admin-api-key'],
     methods: ['GET', 'POST', 'PATCH', 'DELETE', 'OPTIONS']
   })
   app.useGlobalPipes(
@@ -29,12 +29,13 @@ async function bootstrap() {
 
   const swaggerConfig = new DocumentBuilder()
     .setTitle('Digimongo Backend')
-    .setDescription('API de Access Points do Digimongo')
+    .setDescription('API de gameplay, jogadores e Access Points do Digimongo')
     .setVersion('1.0.0')
     .addApiKey(
       { type: 'apiKey', in: 'header', name: 'x-admin-api-key' },
       'admin-api-key'
     )
+    .addBearerAuth()
     .build()
 
   const document = SwaggerModule.createDocument(app, swaggerConfig)

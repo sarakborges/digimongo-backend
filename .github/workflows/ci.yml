@@ -23,4 +23,5 @@ jobs:
       - run: node --check scripts/import-access-points.mjs
       - run: node --check scripts/sync-access-points.mjs
       - run: node --check scripts/import-access-point-images.mjs
+      - run: node --check scripts/import-spawns.mjs
       - run: npm run build

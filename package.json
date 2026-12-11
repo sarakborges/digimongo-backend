@@ -13,9 +13,10 @@
     "db:migrate": "node scripts/migrate.mjs",
     "db:import:access-points": "node scripts/import-access-points.mjs",
     "db:import:access-point-images": "node scripts/import-access-point-images.mjs",
+    "db:sync:access-points": "node scripts/sync-access-points.mjs",
+    "db:import:spawns": "node scripts/import-spawns.mjs",
     "format": "prettier --write .",
-    "format:check": "prettier --check .",
-    "db:sync:access-points": "node scripts/sync-access-points.mjs"
+    "format:check": "prettier --check ."
   },
   "dependencies": {
     "@nestjs/common": "12.6.3",
