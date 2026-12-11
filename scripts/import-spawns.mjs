@@ -8,12 +8,17 @@ function readArgument(name, fallback) {
   return index >= 0 ? process.argv[index + 1] : fallback
 }
 
-const sourceRef = readArgument('--ref', 'c2bd5dcd140c28ddbcb36bb83ab4bbe4abd8f1a2')
+const sourceRef = readArgument(
+  '--ref',
+  'c2bd5dcd140c28ddbcb36bb83ab4bbe4abd8f1a2'
+)
 const replaceDataset = process.argv.includes('--replace')
 const connectionString = process.env.DATABASE_URL
 
 if (!connectionString) {
-  throw new Error('DATABASE_URL precisa estar configurada para importar os spawns.')
+  throw new Error(
+    'DATABASE_URL precisa estar configurada para importar os spawns.'
+  )
 }
 
 function getSourceUrl(path) {
@@ -111,7 +116,11 @@ async function importDataset() {
       const properties = feature.properties
       const [longitude, latitude] = feature.geometry.coordinates
 
-      if (!properties.id || !Number.isFinite(latitude) || !Number.isFinite(longitude)) {
+      if (
+        !properties.id ||
+        !Number.isFinite(latitude) ||
+        !Number.isFinite(longitude)
+      ) {
         throw new Error('O dataset contém um spawn point inválido.')
       }
 

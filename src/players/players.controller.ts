@@ -7,11 +7,7 @@ import {
   Req,
   UseGuards
 } from '@nestjs/common'
-import {
-  ApiBearerAuth,
-  ApiOperation,
-  ApiTags
-} from '@nestjs/swagger'
+import { ApiBearerAuth, ApiOperation, ApiTags } from '@nestjs/swagger'
 import { CreatePlayerSessionDto } from './dto/create-player-session.dto.js'
 import { PlayerStateDto } from './dto/player-state.dto.js'
 import { PlayerTokenGuard } from './player-token.guard.js'
@@ -44,10 +40,7 @@ export class PlayersController {
   @UseGuards(PlayerTokenGuard)
   @ApiBearerAuth()
   @ApiOperation({ summary: 'Atualiza uma ou mais seções do estado do jogador' })
-  updateState(
-    @Req() request: PlayerRequest,
-    @Body() patch: PlayerStateDto
-  ) {
+  updateState(@Req() request: PlayerRequest, @Body() patch: PlayerStateDto) {
     return this.players.updateState(request.playerId, patch)
   }
 }

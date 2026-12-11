@@ -175,8 +175,7 @@ function isPointInRing(longitude: number, latitude: number, ring: Ring) {
     const crossesLatitude =
       currentLatitude > latitude !== previousLatitude > latitude
     const crossingLongitude =
-      ((previousLongitude - currentLongitude) *
-        (latitude - currentLatitude)) /
+      ((previousLongitude - currentLongitude) * (latitude - currentLatitude)) /
         (previousLatitude - currentLatitude) +
       currentLongitude
 
@@ -202,9 +201,7 @@ function geometryContainsPoint(
     }
 
     if (
-      !rings
-        .slice(1)
-        .some((hole) => isPointInRing(longitude, latitude, hole))
+      !rings.slice(1).some((hole) => isPointInRing(longitude, latitude, hole))
     ) {
       return true
     }
@@ -245,7 +242,10 @@ function matchesModifier(
   return Object.entries(conditions).every(([key, value]) => {
     if (key === 'eventIds') {
       const activeEvents = new Set(context.eventIds ?? [])
-      return Array.isArray(value) && value.every((id) => activeEvents.has(String(id)))
+      return (
+        Array.isArray(value) &&
+        value.every((id) => activeEvents.has(String(id)))
+      )
     }
 
     return context[key as keyof SpawnContext] === value
@@ -264,8 +264,7 @@ function applyModifiers(
     if (excludedSpecies.has(entry.speciesId)) return []
 
     const weight = modifiers.reduce((current, modifier) => {
-      const multiplier =
-        modifier.species_weight_multipliers?.[entry.speciesId]
+      const multiplier = modifier.species_weight_multipliers?.[entry.speciesId]
 
       return multiplier === undefined ? current : current * multiplier
     }, entry.weight)
@@ -354,11 +353,7 @@ function getNestContext(
 ): SpawnContext {
   const containingNests = nests
     .filter((nest) =>
-      geometryContainsPoint(
-        nest.geometry,
-        point.longitude,
-        point.latitude
-      )
+      geometryContainsPoint(nest.geometry, point.longitude, point.latitude)
     )
     .sort((first, second) => {
       const firstArea =
@@ -470,7 +465,8 @@ export class SpawnsService {
     const latitudeDelta = radiusMeters / 111320
     const longitudeDelta = Math.min(
       180,
-      radiusMeters / (111320 * Math.max(Math.cos((latitude * Math.PI) / 180), 0.01))
+      radiusMeters /
+        (111320 * Math.max(Math.cos((latitude * Math.PI) / 180), 0.01))
     )
     const minLatitude = Math.max(-90, latitude - latitudeDelta)
     const maxLatitude = Math.min(90, latitude + latitudeDelta)
@@ -499,8 +495,12 @@ export class SpawnsService {
       ])
 
     const now = Date.now()
-    await this.database.query('DELETE FROM spawn_instances WHERE expires_at <= NOW()')
-    const profiles = new Map(profileResult.rows.map((profile) => [profile.id, profile]))
+    await this.database.query(
+      'DELETE FROM spawn_instances WHERE expires_at <= NOW()'
+    )
+    const profiles = new Map(
+      profileResult.rows.map((profile) => [profile.id, profile])
+    )
     const nestPools = new Map(
       poolResult.rows
         .filter((pool) => pool.kind === 'nest')

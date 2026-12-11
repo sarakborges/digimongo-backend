@@ -1,10 +1,5 @@
 import { Type } from 'class-transformer'
-import {
-  IsString,
-  Length,
-  Matches,
-  ValidateNested
-} from 'class-validator'
+import { IsString, Length, Matches, ValidateNested } from 'class-validator'
 import { PlayerStateDto } from './player-state.dto.js'
 
 export class CreatePlayerSessionDto {

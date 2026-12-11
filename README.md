@@ -178,17 +178,16 @@ A migration inicial está em `src/database/migrations`. Execute
 O banco deve ser PostgreSQL gerenciado ou local. A API não mantém dados no
 filesystem efêmero da Vercel.
 
-
 ## Gameplay e dados do jogador
 
-O backend também mantém os encontros naturais e o estado de cada jogador:
+O backend mantém os encontros naturais e o estado individual de cada jogador:
 
-- `GET /api/spawns/nearby?latitude=...&longitude=...&radiusMeters=150`: retorna encontros ativos dentro do raio solicitado.
-- `POST /api/players/session`: cria ou restaura uma sessão anônima enviando um token aleatório e o estado local legado, se existir.
-- `GET /api/players/state`: carrega os dados do jogador. Requer `Authorization: Bearer <token>`.
-- `PATCH /api/players/state`: persiste as seções alteradas do jogador. Requer o mesmo Bearer token.
+- `GET /api/spawns/nearby?latitude=...&longitude=...&radiusMeters=...`: retorna encontros ativos próximos.
+- `POST /api/players/session`: cria ou restaura uma sessão anônima e importa o estado local legado no primeiro acesso.
+- `GET /api/players/state`: carrega os dados persistidos. Requer `Authorization: Bearer <token>`.
+- `PATCH /api/players/state`: atualiza as seções do estado do jogador. Requer o mesmo Bearer token.
 
-O token identifica uma instalação anônima e não é uma conta recuperável. O cliente deve manter somente esse token no `localStorage`; perfil, coleção, Digitamas e estado de encontros são mantidos no PostgreSQL. O backend grava somente o hash SHA-256 do token.
+O token identifica uma instalação anônima e não representa uma conta recuperável. O frontend mantém somente esse token no `localStorage`; perfil, coleção, Digitamas e estado individual de spawn ficam no PostgreSQL. O backend armazena somente o hash SHA-256 do token.
 
 ## Importar o mundo de spawns
 
@@ -198,28 +197,6 @@ Após executar as migrations:
 npm run db:import:spawns
 ```
 
-O importador baixa o manifesto e os arquivos JSON/GeoJSON versionados no repositório `sarakborges/digimongo`, e importa pontos, habitats, nests, perfis, pools e modificadores em uma transação. Por padrão, usa a branch `main`; selecione outra revisão com `--ref <branch-ou-tag>`.
+O importador baixa o manifesto e os arquivos JSON/GeoJSON da revisão de origem fixada no script e importa pontos, habitats, nests, perfis, pools e modificadores em uma transação. A revisão original está preservada no Git e pode ser substituída com `--ref <branch-ou-tag-ou-commit>`.
 
-A importação faz upsert. Use `--replace` somente quando desejar substituir todo o dataset e apagar as instâncias geradas. O backend consulta o banco e devolve apenas encontros ativos próximos; não transfere os arquivos geográficos ao frontend.
-
-
-## Gameplay e dados do jogador
-
-- `GET /api/spawns/nearby?latitude=...&longitude=...&radiusMeters=150`: retorna encontros ativos dentro do raio solicitado.
-- `POST /api/players/session`: cria ou restaura uma sessão anônima enviando um token aleatório e o estado local legado, se existir.
-- `GET /api/players/state`: carrega os dados do jogador. Requer `Authorization: Bearer <token>`.
-- `PATCH /api/players/state`: persiste as seções alteradas do jogador. Requer o mesmo Bearer token.
-
-O token identifica uma instalação anônima e não é uma conta recuperável. O cliente deve manter somente esse token no `localStorage`; perfil, coleção, Digitamas e estado individual de spawn são mantidos no PostgreSQL. O backend grava somente o hash SHA-256 do token.
-
-## Importar o mundo de spawns
-
-Após executar as migrations:
-
-```bash
-npm run db:import:spawns
-```
-
-O importador baixa o manifesto e os arquivos JSON/GeoJSON da revisão de origem fixada no script e importa pontos, habitats, nests, perfis, pools e modificadores em uma transação. Se for necessário trocar a fonte, use `--ref <branch-ou-tag-ou-commit>`.
-
-A importação faz upsert. Use `--replace` somente quando desejar substituir todo o dataset e apagar as instâncias geradas. O backend consulta o banco e devolve apenas encontros ativos próximos; não transfere os arquivos geográficos ao frontend.
+A importação padrão faz upsert. Use `--replace` somente quando desejar substituir o dataset inteiro e apagar as instâncias geradas. A API consulta o PostgreSQL e devolve somente encontros ativos próximos; o frontend não recebe os arquivos geográficos.
