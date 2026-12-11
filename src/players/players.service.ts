@@ -18,7 +18,9 @@ export class PlayersService {
       [userId]
     )
     const playerId = result.rows[0]?.id
-    if (!playerId) throw new UnauthorizedException('Não foi possível criar o jogador.')
+    if (!playerId) {
+      throw new UnauthorizedException('Não foi possível criar o jogador.')
+    }
     return playerId
   }
 
@@ -38,7 +40,9 @@ export class PlayersService {
       [playerId, JSON.stringify(patch)]
     )
     const player = result.rows[0]
-    if (!player) throw new UnauthorizedException('Jogador não encontrado.')
+    if (!player) {
+      throw new UnauthorizedException('Jogador não encontrado.')
+    }
     return { state: player.state }
   }
 }
