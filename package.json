@@ -12,6 +12,7 @@
     "start:prod": "node dist/main.js",
     "db:migrate": "node scripts/migrate.mjs",
     "db:import:access-points": "node scripts/import-access-points.mjs",
+    "db:import:access-point-images": "node scripts/import-access-point-images.mjs",
     "format": "prettier --write .",
     "format:check": "prettier --check .",
     "db:sync:access-points": "node scripts/sync-access-points.mjs"
