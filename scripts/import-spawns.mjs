@@ -1,4 +1,6 @@
 import 'dotenv/config'
+import { readFile } from 'node:fs/promises'
+import { join, resolve } from 'node:path'
 import { Pool } from 'pg'
 
 const DATASET_REPOSITORY = 'sarakborges/digimongo'
@@ -13,6 +15,7 @@ const sourceRef = readArgument(
   'c2bd5dcd140c28ddbcb36bb83ab4bbe4abd8f1a2'
 )
 const replaceDataset = process.argv.includes('--replace')
+const inputDirectory = readArgument('--input-dir', '')
 const connectionString = process.env.DATABASE_URL
 
 if (!connectionString) {
@@ -26,6 +29,16 @@ function getSourceUrl(path) {
 }
 
 async function fetchJson(path) {
+  if (!/^[a-z0-9-]+\.(json|geojson)$/i.test(path)) {
+    throw new Error('Nome de arquivo de spawn inválido.')
+  }
+
+  if (inputDirectory) {
+    return JSON.parse(
+      await readFile(join(resolve(inputDirectory), path), 'utf8')
+    )
+  }
+
   const response = await fetch(getSourceUrl(path))
 
   if (!response.ok) {

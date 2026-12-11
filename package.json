@@ -14,6 +14,7 @@
     "db:import:access-points": "node scripts/import-access-points.mjs",
     "db:import:access-point-images": "node scripts/import-access-point-images.mjs",
     "db:sync:access-points": "node scripts/sync-access-points.mjs",
+    "db:generate:spawns": "node scripts/generate-spawns.mjs",
     "db:import:spawns": "node scripts/import-spawns.mjs",
     "format": "prettier --write .",
     "format:check": "prettier --check ."
