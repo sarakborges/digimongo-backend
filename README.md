@@ -27,7 +27,7 @@ A documentação interativa fica em `http://localhost:3000/docs`.
 - `GET /api/access-points/cells?cellIds=...`: retorna Access Points das células S2.
 
 O endpoint de células aceita de 1 a 100 tokens S2 por chamada. Os tokens usam
-o mesmo nível 17 calculado no importador do frontend. A resposta é uma GeoJSON
+o mesmo nível 17 calculado pelo sincronizador do backend. A resposta é uma GeoJSON
 FeatureCollection compatível com a estrutura atual dos POIs do Digimongo,
 incluindo a atribuição e licença do OpenStreetMap.
 
@@ -85,7 +85,7 @@ Para publicar os registros, configure `DATABASE_URL` e `DATABASE_SSL` no
 arquivo `.env` e execute:
 
 ```bash
-npm run db:import:access-points -- --input ../digimongo/public/data/pois.geojson
+npm run db:import:access-points -- --input .cache/pois-import/pois.geojson
 ```
 
 A importação usa lotes de 250 registros por padrão e pode ajustar o tamanho
