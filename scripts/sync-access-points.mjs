@@ -842,15 +842,23 @@ async function main() {
   await rebuildOutput(regions, state)
 
   if (options.noImport) {
-    process.stdout.write('GeoJSON gerado sem importar no PostgreSQL (--no-import).\\n')
+    process.stdout.write(
+      'GeoJSON gerado sem importar no PostgreSQL (--no-import).\n'
+    )
     return
   }
 
   if (!options.dryRun && !process.env.DATABASE_URL) {
-    throw new Error('DATABASE_URL não foi configurada. Configure o .env do backend antes de importar.')
+    throw new Error(
+      'DATABASE_URL não foi configurada. Configure o .env do backend antes de importar.'
+    )
   }
 
-  process.stdout.write(options.dryRun ? 'Validando dados sem alterar o PostgreSQL...\\n' : 'Importando Access Points no PostgreSQL...\\n')
+  process.stdout.write(
+    options.dryRun
+      ? 'Validando dados sem alterar o PostgreSQL...\n'
+      : 'Importando Access Points no PostgreSQL...\n'
+  )
   const importArguments = [
     'scripts/import-access-points.mjs',
     '--input',
@@ -858,10 +866,14 @@ async function main() {
   ]
   if (options.dryRun) importArguments.push('--dry-run')
 
-  const importResult = spawnSync(process.execPath, importArguments, { stdio: 'inherit' })
+  const importResult = spawnSync(process.execPath, importArguments, {
+    stdio: 'inherit'
+  })
   if (importResult.error) throw importResult.error
   if (importResult.status !== 0) {
-    throw new Error(`A importação no PostgreSQL falhou (código ${importResult.status ?? 'desconhecido'}).`)
+    throw new Error(
+      `A importação no PostgreSQL falhou (código ${importResult.status ?? 'desconhecido'}).`
+    )
   }
 }
 
