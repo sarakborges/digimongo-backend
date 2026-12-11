@@ -10,7 +10,8 @@ const CACHE_DIR = resolve('.cache/access-point-images')
 const CACHE_PATH = resolve(CACHE_DIR, 'commons-geosearch-cache.json')
 const REVIEW_PATH = resolve(CACHE_DIR, 'commons-geosearch-review.json')
 const MAX_IMAGE_BYTES = 2 * 1024 * 1024
-const LICENSE_PATTERN = /^(?:cc0(?:\s|$)|public domain(?:\s|$)|cc by(?:-sa)?(?:\s|$))/i
+const LICENSE_PATTERN =
+  /^(?:cc0(?:\s|$)|public domain(?:\s|$)|cc by(?:-sa)?(?:\s|$))/i
 const MIME_EXTENSIONS = {
   'image/jpeg': 'jpg',
   'image/png': 'png',
@@ -106,8 +107,7 @@ function getDatabasePool() {
 function getStorageConfig() {
   const url = process.env.SUPABASE_URL
   const key =
-    process.env.SUPABASE_SECRET_KEY ||
-    process.env.SUPABASE_SERVICE_ROLE_KEY
+    process.env.SUPABASE_SECRET_KEY || process.env.SUPABASE_SERVICE_ROLE_KEY
 
   if (!url || !key) {
     throw new Error(
@@ -158,10 +158,7 @@ function getCommonsTitle(value) {
 }
 
 function getOsmCommonsTitle(tags) {
-  return (
-    getCommonsTitle(tags.wikimedia_commons) ??
-    getCommonsTitle(tags.image)
-  )
+  return getCommonsTitle(tags.wikimedia_commons) ?? getCommonsTitle(tags.image)
 }
 
 async function fetchWithRetry(url, label) {
@@ -345,7 +342,9 @@ async function downloadImage(metadata) {
     .toLowerCase()
 
   if (contentType !== metadata.mime) {
-    throw new Error('O tipo de conteúdo da imagem não corresponde aos metadados.')
+    throw new Error(
+      'O tipo de conteúdo da imagem não corresponde aos metadados.'
+    )
   }
 
   const declaredSize = Number(response.headers.get('content-length'))
@@ -390,13 +389,10 @@ async function ensureBucket(config) {
 
   const message = await response.text()
   if (response.status === 409 || /already exists/i.test(message)) {
-    const existing = await fetch(
-      config.url + '/storage/v1/bucket/' + BUCKET,
-      {
-        headers: storageHeaders(config, 'application/json'),
-        signal: AbortSignal.timeout(15000)
-      }
-    )
+    const existing = await fetch(config.url + '/storage/v1/bucket/' + BUCKET, {
+      headers: storageHeaders(config, 'application/json'),
+      signal: AbortSignal.timeout(15000)
+    })
 
     if (!existing.ok) {
       throw new Error('Não foi possível verificar o bucket de imagens.')
@@ -440,19 +436,21 @@ async function uploadImage(config, path, buffer, contentType) {
   )
 
   if (!response.ok) {
-    throw new Error('Upload ao Supabase Storage falhou: ' + (await response.text()))
+    throw new Error(
+      'Upload ao Supabase Storage falhou: ' + (await response.text())
+    )
   }
 
-  return (
-    config.url +
-    '/storage/v1/object/public/' +
-    BUCKET +
-    '/' +
-    encodedPath
-  )
+  return config.url + '/storage/v1/object/public/' + BUCKET + '/' + encodedPath
 }
 
-async function updateImageRecord(pool, record, metadata, storagePath, imageUrl) {
+async function updateImageRecord(
+  pool,
+  record,
+  metadata,
+  storagePath,
+  imageUrl
+) {
   await pool.query(
     `UPDATE access_points
      SET image_url = $2,
@@ -480,7 +478,13 @@ async function updateImageRecord(pool, record, metadata, storagePath, imageUrl) 
   )
 }
 
-async function updateImageStatus(pool, id, status, message, clearImage = false) {
+async function updateImageStatus(
+  pool,
+  id,
+  status,
+  message,
+  clearImage = false
+) {
   await pool.query(
     `UPDATE access_points
      SET image_import_status = $2,
@@ -506,15 +510,11 @@ async function importOneImage(pool, config, record, title, options) {
 
   if (!metadata.usable) {
     if (!options.dryRun) {
-      await updateImageStatus(
-        pool,
-        record.id,
-        'skipped',
-        metadata.reason,
-        true
-      )
+      await updateImageStatus(pool, record.id, 'skipped', metadata.reason, true)
     }
-    process.stdout.write('Ignorada: ' + record.name + ' — ' + metadata.reason + '\n')
+    process.stdout.write(
+      'Ignorada: ' + record.name + ' — ' + metadata.reason + '\n'
+    )
     return false
   }
 
@@ -576,12 +576,18 @@ function getAliases(record) {
     }
   })
 
-  return [...new Set(aliases.map(normalizeText).filter((value) => value.length >= 4))]
+  return [
+    ...new Set(aliases.map(normalizeText).filter((value) => value.length >= 4))
+  ]
 }
 
 function classifyCandidate(record, candidate) {
   const metadataText = normalizeText(
-    [candidate.title, candidate.description, ...(candidate.categories ?? [])].join(' ')
+    [
+      candidate.title,
+      candidate.description,
+      ...(candidate.categories ?? [])
+    ].join(' ')
   )
   const aliases = getAliases(record)
   const phraseMatch = aliases.some(
@@ -646,7 +652,8 @@ async function fetchNearbyFiles(record, radius, cache, options) {
   const cacheKey = record.id + ':' + radius
   const cached = cache.geosearch[cacheKey]
   const cacheIsFresh =
-    cached && Date.now() - Date.parse(cached.fetchedAt) < 30 * 24 * 60 * 60 * 1000
+    cached &&
+    Date.now() - Date.parse(cached.fetchedAt) < 30 * 24 * 60 * 60 * 1000
 
   if (cacheIsFresh && !options.refresh) return cached.items
 
@@ -755,7 +762,9 @@ async function generateReview(pool, options) {
   }
 
   const titles = [
-    ...new Set(discovered.flatMap((item) => item.candidates.map((value) => value.title)))
+    ...new Set(
+      discovered.flatMap((item) => item.candidates.map((value) => value.title))
+    )
   ]
   const metadata = await fetchReviewMetadata(titles, cache, options)
   const items = discovered.map(({ record, candidates }) => ({
@@ -772,10 +781,11 @@ async function generateReview(pool, options) {
         return {
           ...detail,
           distance: candidate.distance,
-          match: classifyCandidate(
-            record,
-            { ...detail, ...candidate, categories: detail.categories ?? [] }
-          )
+          match: classifyCandidate(record, {
+            ...detail,
+            ...candidate,
+            categories: detail.categories ?? []
+          })
         }
       })
       .sort((first, second) => {
@@ -785,7 +795,10 @@ async function generateReview(pool, options) {
           'address-mismatch': 2,
           'no-name-match': 3
         }
-        return order[first.match] - order[second.match] || first.distance - second.distance
+        return (
+          order[first.match] - order[second.match] ||
+          first.distance - second.distance
+        )
       })
   }))
 
@@ -804,12 +817,16 @@ async function generateReview(pool, options) {
 
   const likely = items.reduce(
     (sum, item) =>
-      sum + item.candidates.filter((candidate) => candidate.match === 'likely-match').length,
+      sum +
+      item.candidates.filter((candidate) => candidate.match === 'likely-match')
+        .length,
     0
   )
   const manual = items.reduce(
     (sum, item) =>
-      sum + item.candidates.filter((candidate) => candidate.match === 'manual-review').length,
+      sum +
+      item.candidates.filter((candidate) => candidate.match === 'manual-review')
+        .length,
     0
   )
 
@@ -861,9 +878,7 @@ async function importApprovedImages(pool, options) {
       typeof approval?.accessPointId !== 'string' ||
       typeof approval?.commonsTitle !== 'string'
     ) {
-      throw new Error(
-        'Cada aprovação precisa de accessPointId e commonsTitle.'
-      )
+      throw new Error('Cada aprovação precisa de accessPointId e commonsTitle.')
     }
 
     const result = await pool.query(
@@ -903,9 +918,7 @@ async function importRecords(pool, records, options, source) {
   let failed = 0
 
   for (const record of records) {
-    const title =
-      record.commonsTitle ??
-      getOsmCommonsTitle(record.tags ?? {})
+    const title = record.commonsTitle ?? getOsmCommonsTitle(record.tags ?? {})
 
     if (!title) {
       skipped += 1
