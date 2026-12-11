@@ -1,78 +1,48 @@
-import { createHash } from 'node:crypto'
 import { Injectable, UnauthorizedException } from '@nestjs/common'
 import { DatabaseService } from '../database/database.service.js'
-import { CreatePlayerSessionDto } from './dto/create-player-session.dto.js'
 import { PlayerStateDto } from './dto/player-state.dto.js'
 
-type PlayerStateRow = {
-  state: Record<string, unknown>
-}
-
-type PlayerIdRow = {
-  id: string
-}
-
-function hashToken(token: string): string {
-  return createHash('sha256').update(token).digest('hex')
-}
+type PlayerStateRow = { state: Record<string, unknown> }
+type PlayerIdRow = { id: string }
 
 @Injectable()
 export class PlayersService {
   constructor(private readonly database: DatabaseService) {}
 
-  async createSession(dto: CreatePlayerSessionDto) {
-    await this.database.query(
-      'INSERT INTO players (access_token_hash, state) VALUES ($1, $2::jsonb) ON CONFLICT (access_token_hash) DO NOTHING',
-      [hashToken(dto.token), JSON.stringify(dto.initialState ?? {})]
-    )
-
-    const result = await this.database.query<PlayerStateRow>(
-      'SELECT state FROM players WHERE access_token_hash = $1',
-      [hashToken(dto.token)]
-    )
-    const player = result.rows[0]
-
-    if (!player) {
-      throw new UnauthorizedException('Não foi possível iniciar a sessão.')
-    }
-
-    return { state: player.state }
-  }
-
-  async findPlayerIdByToken(token: string): Promise<string | null> {
+  private async ensurePlayer(userId: string): Promise<string> {
     const result = await this.database.query<PlayerIdRow>(
-      'SELECT id FROM players WHERE access_token_hash = $1',
-      [hashToken(token)]
+      `INSERT INTO players (auth_user_id, state)
+       VALUES ($1, '{}'::jsonb)
+       ON CONFLICT (auth_user_id) DO UPDATE SET auth_user_id = EXCLUDED.auth_user_id
+       RETURNING id`,
+      [userId]
     )
-
-    return result.rows[0]?.id ?? null
+    const playerId = result.rows[0]?.id
+    if (!playerId) {
+      throw new UnauthorizedException('Não foi possível criar o jogador.')
+    }
+    return playerId
   }
 
-  async getState(playerId: string) {
+  async getState(userId: string) {
+    const playerId = await this.ensurePlayer(userId)
     const result = await this.database.query<PlayerStateRow>(
       'SELECT state FROM players WHERE id = $1',
       [playerId]
     )
-    const player = result.rows[0]
-
-    if (!player) {
-      throw new UnauthorizedException('A sessão do jogador não foi encontrada.')
-    }
-
-    return { state: player.state }
+    return { state: result.rows[0]?.state ?? {} }
   }
 
-  async updateState(playerId: string, patch: PlayerStateDto) {
+  async updateState(userId: string, patch: PlayerStateDto) {
+    const playerId = await this.ensurePlayer(userId)
     const result = await this.database.query<PlayerStateRow>(
       'UPDATE players SET state = state || $2::jsonb, updated_at = NOW() WHERE id = $1 RETURNING state',
       [playerId, JSON.stringify(patch)]
     )
     const player = result.rows[0]
-
     if (!player) {
-      throw new UnauthorizedException('A sessão do jogador não foi encontrada.')
+      throw new UnauthorizedException('Jogador não encontrado.')
     }
-
     return { state: player.state }
   }
 }
