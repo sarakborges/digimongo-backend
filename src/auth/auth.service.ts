@@ -39,7 +39,12 @@ export class AuthService {
   }
 
   async register(email: string, password: string) {
-    const result = await this.request('/auth/v1/signup', { email, password })
+    const redirectUrl =
+      process.env.AUTH_EMAIL_REDIRECT_URL || 'https://digimongo.vercel.app'
+    const result = await this.request(
+      `/auth/v1/signup?redirect_to=${encodeURIComponent(redirectUrl)}`,
+      { email, password }
+    )
     if (!result.ok) throw new BadRequestException(await this.getError(result))
     return result.json()
   }
