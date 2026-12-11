@@ -43,9 +43,13 @@ export function toGeoJsonFeature(row: AccessPointRow) {
       available: row.available,
       osmUrl: row.osm_url,
       ...(row.image_url ? { imageUrl: row.image_url } : {}),
-      ...(row.image_attribution ? { imageAttribution: row.image_attribution } : {}),
+      ...(row.image_attribution
+        ? { imageAttribution: row.image_attribution }
+        : {}),
       ...(row.image_license ? { imageLicense: row.image_license } : {}),
-      ...(row.image_license_url ? { imageLicenseUrl: row.image_license_url } : {}),
+      ...(row.image_license_url
+        ? { imageLicenseUrl: row.image_license_url }
+        : {}),
       ...(row.image_page_url ? { imagePageUrl: row.image_page_url } : {}),
       originalCoordinates: [row.original_longitude, row.original_latitude],
       tags: row.tags ?? {}
