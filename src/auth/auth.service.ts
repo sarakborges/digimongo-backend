@@ -45,10 +45,10 @@ export class AuthService {
   }
 
   async login(email: string, password: string): Promise<AuthSession> {
-    const result = await this.request(
-      '/auth/v1/token?grant_type=password',
-      { email, password }
-    )
+    const result = await this.request('/auth/v1/token?grant_type=password', {
+      email,
+      password
+    })
     if (!result.ok) {
       throw new UnauthorizedException(await this.getError(result))
     }
