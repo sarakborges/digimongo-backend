@@ -11,4 +11,3 @@ export class RenameDigimonDto extends DigimonActionDto {
   @MaxLength(24)
   nickname!: string
 }
-

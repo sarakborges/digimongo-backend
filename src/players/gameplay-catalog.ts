@@ -78,69 +78,44 @@ type SpeciesDefinition = [string, string, string | null, string[]]
 const speciesDefinitions: SpeciesDefinition[] = [
   ['budmon', 'Budmon', null, ['san-no-awa-fast', 'dokutogetoge']],
   ['chibimon', 'Chibimon', "Dragon's Roar", ['tackle-fast', 'hop-attack']],
-  [
-    'chocomon',
-    'Chocomon',
-    null,
-    ['san-no-awa-fast', 'double-bobble']
-  ],
-  [
-    'dorimon',
-    'Dorimon',
-    null,
-    ['charge', 'san-no-awa-fast', 'metal-drop']
-  ],
+  ['chocomon', 'Chocomon', null, ['san-no-awa-fast', 'double-bobble']],
+  ['dorimon', 'Dorimon', null, ['charge', 'san-no-awa-fast', 'metal-drop']],
   ['gigimon', 'Gigimon', "Dragon's Roar", ['san-no-awa-fast', 'hot-bite']],
-  [
-    'gummymon',
-    'Gummymon',
-    null,
-    ['san-no-awa-fast', 'double-bobble']
-  ],
-  ['hopmon', 'Hopmon', "Metal Empire", ['tackle-fast', 'hop-hip']],
+  ['gummymon', 'Gummymon', null, ['san-no-awa-fast', 'double-bobble']],
+  ['hopmon', 'Hopmon', 'Metal Empire', ['tackle-fast', 'hop-hip']],
   [
     'koromon',
     'Koromon',
-    "Virus Busters",
+    'Virus Busters',
     ['awa', 'san-no-awa-charged', 'poyoyon-tackle']
   ],
   ['minomon', 'Minomon', null, ['san-no-awa-fast', 'pinecone']],
   [
     'mochimon',
     'Mochimon',
-    "Nature Spirits",
+    'Nature Spirits',
     ['awa', 'shinshukusei-no-aru-awa']
   ],
-  ['nyaromon', 'Nyaromon', "Virus Busters", ['awa', 'fox-tail']],
+  ['nyaromon', 'Nyaromon', 'Virus Busters', ['awa', 'fox-tail']],
   ['pokomon', 'Pokomon', null, ['tackle-fast', 'sesshouseki']],
-  ['poromon', 'Poromon', "Wind Guardians", ['awa', 'pororo-breeze']],
+  ['poromon', 'Poromon', 'Wind Guardians', ['awa', 'pororo-breeze']],
   [
     'pukamon',
     'Pukamon',
-    "Deep Savers",
+    'Deep Savers',
     ['awa', 'kuuki-no-awa', 'shabon-no-awa']
   ],
-  ['pyocomon', 'Pyocomon', "Wind Guardians", ['awa', 'shabon-flower']],
-  [
-    'tanemon',
-    'Tanemon',
-    null,
-    ['awa', 'nenchakusei-no-awa', 'tackle-charged']
-  ],
+  ['pyocomon', 'Pyocomon', 'Wind Guardians', ['awa', 'shabon-flower']],
+  ['tanemon', 'Tanemon', null, ['awa', 'nenchakusei-no-awa', 'tackle-charged']],
   [
     'tokomon',
     'Tokomon',
-    "Virus Busters",
+    'Virus Busters',
     ['awa', 'kamitsuki', 'san-no-awa-charged']
   ],
-  [
-    'tunomon',
-    'Tunomon',
-    null,
-    ['awa', 'san-no-awa-charged', 'tackle-charged']
-  ],
-  ['upamon', 'Upamon', "Deep Savers", ['tackle-fast', 'shock-shout']],
-  ['wanyamon', 'Wanyamon', "Nature Spirits", ['awa', 'smile-fang']],
+  ['tunomon', 'Tunomon', null, ['awa', 'san-no-awa-charged', 'tackle-charged']],
+  ['upamon', 'Upamon', 'Deep Savers', ['tackle-fast', 'shock-shout']],
+  ['wanyamon', 'Wanyamon', 'Nature Spirits', ['awa', 'smile-fang']],
   ['yarmon', 'Yarmon', null, ['paint-splash', 'rolling-black']]
 ]
 
