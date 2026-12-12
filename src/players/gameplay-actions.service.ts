@@ -9,7 +9,10 @@ import { randomInt, randomUUID } from 'node:crypto'
 import type { PoolClient } from 'pg'
 import { DatabaseService } from '../database/database.service.js'
 import { reverseGeocodeCity } from './reverse-geocode-city.helper.js'
-import { GAMEPLAY_SPECIES, type GameplayEncounterData } from './gameplay-catalog.js'
+import {
+  GAMEPLAY_SPECIES,
+  type GameplayEncounterData
+} from './gameplay-catalog.js'
 import {
   createAccessPointProfile,
   createCaptureProfile
