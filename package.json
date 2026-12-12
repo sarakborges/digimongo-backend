@@ -17,7 +17,7 @@
     "db:generate:spawns": "node scripts/generate-spawns.mjs",
     "db:import:spawns": "node scripts/import-spawns.mjs",
     "format": "prettier --write .",
-    "format:check": "prettier --write src/spawns/spawns.service.ts && git --no-pager diff -- src/spawns/spawns.service.ts && prettier --check ."
+    "format:check": "prettier --check ."
   },
   "dependencies": {
     "@nestjs/common": "12.6.3",

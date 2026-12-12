@@ -450,7 +450,6 @@ export class SpawnsService {
     private readonly players: PlayersService
   ) {}
 
-
   async dismiss(userId: string, spawnId: string) {
     const normalizedSpawnId = spawnId.trim()
 
