@@ -9,6 +9,10 @@ type PlayerIdRow = { id: string }
 export class PlayersService {
   constructor(private readonly database: DatabaseService) {}
 
+  async resolvePlayerId(userId: string): Promise<string> {
+    return this.ensurePlayer(userId)
+  }
+
   private async ensurePlayer(userId: string): Promise<string> {
     const result = await this.database.query<PlayerIdRow>(
       `INSERT INTO players (auth_user_id, state)
