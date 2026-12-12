@@ -350,13 +350,7 @@ export class GameplayActionsService {
         `INSERT INTO player_access_point_interactions
            (player_id, idempotency_key, access_point_id, collected_at, result)
          VALUES ($1, $2, $3, $4, $5::jsonb)`,
-        [
-          player.id,
-          idempotencyKey,
-          accessPointId,
-          now,
-          JSON.stringify(result)
-        ]
+        [player.id, idempotencyKey, accessPointId, now, JSON.stringify(result)]
       )
 
       return { ...result, state: updated.rows[0].state, replayed: false }
