@@ -40,9 +40,7 @@ export class PlayersController {
   }
 
   @Post('captures')
-  @ApiOperation({
-    summary: 'Captura um spawn e calcula as recompensas no servidor'
-  })
+  @ApiOperation({ summary: 'Captura um spawn e calcula as recompensas no servidor' })
   captureSpawn(@Req() request: PlayerRequest, @Body() body: CaptureSpawnDto) {
     return this.gameplay.captureSpawn(request.userId, body.spawnId)
   }

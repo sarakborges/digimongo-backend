@@ -2,14 +2,12 @@ type JsonRecord = Record<string, unknown>
 
 function asRecord(value: unknown): JsonRecord {
   return typeof value === 'object' && value !== null && !Array.isArray(value)
-    ? (value as JsonRecord)
+    ? value as JsonRecord
     : {}
 }
 
 function asStringArray(value: unknown): string[] {
-  return Array.isArray(value)
-    ? value.filter((item): item is string => typeof item === 'string')
-    : []
+  return Array.isArray(value) ? value.filter((item): item is string => typeof item === 'string') : []
 }
 
 function getSaoPauloDateKey(date: Date): string {
@@ -20,14 +18,12 @@ function getSaoPauloDateKey(date: Date): string {
     day: '2-digit'
   }).formatToParts(date)
   const value = Object.fromEntries(parts.map((part) => [part.type, part.value]))
-
   return value.year + '-' + value.month + '-' + value.day
 }
 
 function getPreviousDateKey(dateKey: string): string {
   const [year, month, day] = dateKey.split('-').map(Number)
   const previous = new Date(Date.UTC(year, month - 1, day) - 86400000)
-
   return [
     previous.getUTCFullYear(),
     String(previous.getUTCMonth() + 1).padStart(2, '0'),
@@ -37,12 +33,10 @@ function getPreviousDateKey(dateKey: string): string {
 
 export function getDailyActivityProgress(previousValue: unknown, now: Date) {
   const previous = asRecord(previousValue)
-  const lastDate =
-    typeof previous.lastDate === 'string' ? previous.lastDate : ''
-  const days =
-    Number.isSafeInteger(previous.days) && Number(previous.days) > 0
-      ? Number(previous.days)
-      : 0
+  const lastDate = typeof previous.lastDate === 'string' ? previous.lastDate : ''
+  const days = Number.isSafeInteger(previous.days) && Number(previous.days) > 0
+    ? Number(previous.days)
+    : 0
   const today = getSaoPauloDateKey(now)
 
   if (lastDate === today) {
@@ -81,34 +75,22 @@ export function createCaptureProfile(
   const attributesCaught = asStringArray(statistics.attributesCaught)
   const fieldCaptureCounts = asRecord(statistics.fieldCaptureCounts)
   const attributeCaptureCounts = asRecord(statistics.attributeCaptureCounts)
-  const speciesCodeCounts = asRecord(current.speciesCodes)
   const isFirstSpeciesCapture = !speciesCaught.includes(speciesId)
   const dailyProgress = getDailyActivityProgress(
     asRecord(current.dailyStreaks).captures,
     now
   )
   const firstSpeciesBonus = isFirstSpeciesCapture ? 500 : 0
-  const patternDiscovered =
-    !asStringArray(current.discoveredPatterns).includes(speciesId) &&
-    Math.random() < patternDropChance
+  const patternDiscovered = !asStringArray(current.discoveredPatterns).includes(speciesId)
+    && Math.random() < patternDropChance
   const normalizedFields = [...new Set(fields.filter(Boolean))]
-  const nextFieldCaptureCounts = { ...fieldCaptureCounts }
-
-  normalizedFields.forEach((field) => {
-    nextFieldCaptureCounts[field] = (Number(fieldCaptureCounts[field]) || 0) + 1
-  })
-
   const nextProfile: JsonRecord = {
     ...current,
-    experience:
-      (Number(current.experience) || 0) +
-      100 +
-      firstSpeciesBonus +
-      dailyProgress.bonusExperience,
+    experience: (Number(current.experience) || 0) + 100 + firstSpeciesBonus + dailyProgress.bonusExperience,
     digitalEnergy: (Number(current.digitalEnergy) || 0) + 100,
     speciesCodes: {
-      ...speciesCodeCounts,
-      [speciesId]: (Number(speciesCodeCounts[speciesId]) || 0) + 1
+      ...asRecord(current.speciesCodes),
+      [speciesId]: (Number(asRecord(current.speciesCodes)[speciesId]) || 0) + 1
     },
     codeFragments: (Number(current.codeFragments) || 0) + codeFragments,
     discoveredPatterns: patternDiscovered
@@ -124,7 +106,10 @@ export function createCaptureProfile(
       speciesCaught: [...new Set([...speciesCaught, speciesId])],
       fieldsCaught: [...new Set([...fieldsCaught, ...normalizedFields])],
       attributesCaught: [...new Set([...attributesCaught, attribute])],
-      fieldCaptureCounts: nextFieldCaptureCounts,
+      fieldCaptureCounts: Object.fromEntries(
+        normalizedFields.map((field) => [field, (Number(fieldCaptureCounts[field]) || 0) + 1])
+          .concat(Object.entries(fieldCaptureCounts).filter(([field]) => !normalizedFields.includes(field)))
+      ),
       attributeCaptureCounts: {
         ...attributeCaptureCounts,
         [attribute]: (Number(attributeCaptureCounts[attribute]) || 0) + 1
@@ -160,10 +145,8 @@ export function createAccessPointProfile(
   )
   const nextProfile: JsonRecord = {
     ...current,
-    experience:
-      (Number(current.experience) || 0) + 50 + dailyProgress.bonusExperience,
-    digitalEnergy:
-      (Number(current.digitalEnergy) || 0) + dailyProgress.bonusDigitalEnergy,
+    experience: (Number(current.experience) || 0) + 50 + dailyProgress.bonusExperience,
+    digitalEnergy: (Number(current.digitalEnergy) || 0) + dailyProgress.bonusDigitalEnergy,
     dailyStreaks: {
       ...asRecord(current.dailyStreaks),
       accessPoints: dailyProgress.streak

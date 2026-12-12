@@ -8,6 +8,7 @@ import {
 import { randomInt, randomUUID } from 'node:crypto'
 import type { PoolClient } from 'pg'
 import { DatabaseService } from '../database/database.service.js'
+import { reverseGeocodeCity } from './reverse-geocode-city.helper.js'
 import { GAMEPLAY_SPECIES, selectGameplayAttacks } from './gameplay-catalog.js'
 import {
   createAccessPointProfile,
@@ -18,6 +19,8 @@ type PlayerRow = { id: string; state: Record<string, unknown> }
 type SpawnRow = {
   id: string
   species_id: string
+  latitude: number
+  longitude: number
   expires_at: Date | string
 }
 
@@ -90,7 +93,7 @@ export class GameplayActionsService {
       }
 
       const spawnResult = await client.query<SpawnRow>(
-        `SELECT id, species_id, expires_at
+        `SELECT id, species_id, latitude, longitude, expires_at
          FROM spawn_instances
          WHERE id = $1 AND expires_at > NOW()
          FOR SHARE`,
@@ -111,6 +114,7 @@ export class GameplayActionsService {
       }
 
       const capturedAt = Date.now()
+      const city = await reverseGeocodeCity(spawn.latitude, spawn.longitude)
       const digimon = {
         id: `${spawn.id}-${randomUUID()}`,
         speciesId: species.id,
@@ -122,7 +126,8 @@ export class GameplayActionsService {
           defense: randomInt(0, 16),
           stamina: randomInt(0, 16)
         },
-        ...selectGameplayAttacks(species.attackIds)
+        ...selectGameplayAttacks(species.attackIds),
+        ...(city ? { city } : {})
       }
       const codeFragments = randomInt(
         species.codeFragmentDrop.min,
