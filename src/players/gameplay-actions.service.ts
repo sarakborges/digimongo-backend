@@ -736,8 +736,10 @@ export class GameplayActionsService {
     const targetId = digitamaId.trim()
     if (!targetId) throw new BadRequestException('Digitama inválida.')
     const key = this.validateActionIdempotencyKey(idempotencyKey)
-    const actionType =
-      action === 'hatch' ? 'digitama-hatch' : 'digitama-remove'
+    let actionType = 'digitama-remove'
+    if (action === 'hatch') {
+      actionType = 'digitama-hatch'
+    }
 
     return this.database.transaction(async (client) => {
       const player = await this.lockPlayer(userId, client)
