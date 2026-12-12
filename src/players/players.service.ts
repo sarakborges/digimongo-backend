@@ -39,19 +39,9 @@ export class PlayersService {
 
   async updateState(userId: string, patch: PlayerStateDto) {
     const playerId = await this.ensurePlayer(userId)
-    const profilePatch = patch.profile ?? {}
     const result = await this.database.query<PlayerStateRow>(
-      `UPDATE players
-       SET state = jsonb_set(
-         COALESCE(state, '{}'::jsonb),
-         '{profile}',
-         COALESCE(state->'profile', '{}'::jsonb) || $2::jsonb,
-         true
-       ),
-       updated_at = NOW()
-       WHERE id = $1
-       RETURNING state`,
-      [playerId, JSON.stringify(profilePatch)]
+      'UPDATE players SET state = state || $2::jsonb, updated_at = NOW() WHERE id = $1 RETURNING state',
+      [playerId, JSON.stringify(patch)]
     )
     const player = result.rows[0]
     if (!player) {

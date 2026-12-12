@@ -1,4 +1,4 @@
-import { Type } from 'class-transformer'
+import { Transform, Type } from 'class-transformer'
 import {
   ArrayUnique,
   IsArray,
@@ -7,6 +7,7 @@ import {
   IsOptional,
   IsString,
   Length,
+  Matches,
   ValidateNested
 } from 'class-validator'
 
@@ -17,8 +18,10 @@ export class DigimonCollectionSortDto {
 
 export class PlayerProfilePreferencesDto {
   @IsOptional()
+  @Transform(({ value }) => (typeof value === 'string' ? value.trim() : value))
   @IsString()
   @Length(1, 24)
+  @Matches(/\\S/)
   name?: string
 
   @IsOptional()
