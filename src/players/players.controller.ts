@@ -8,7 +8,7 @@ import {
   Req,
   UseGuards
 } from '@nestjs/common'
-import { ApiBearerAuth, ApiOperation, ApiTags } from '@nestjs/swagger'
+import { ApiBearerAuth, ApiHeader, ApiOperation, ApiTags } from '@nestjs/swagger'
 import { CaptureSpawnDto } from './dto/capture-spawn.dto.js'
 import { CollectAccessPointDto } from './dto/collect-access-point.dto.js'
 import { PlayerStateDto } from './dto/player-state.dto.js'
@@ -50,6 +50,7 @@ export class PlayersController {
 
   @Post('access-points/interactions')
   @ApiOperation({ summary: 'Coleta a recompensa de um Access Point' })
+  @ApiHeader({ name: 'Idempotency-Key', required: true })
   collectAccessPoint(
     @Req() request: PlayerRequest,
     @Body() body: CollectAccessPointDto,
