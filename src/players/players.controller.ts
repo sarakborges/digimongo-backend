@@ -113,10 +113,7 @@ export class PlayersController {
 
   @Post('digimons/nickname')
   @ApiOperation({ summary: 'Atualiza somente o apelido de um Digimon' })
-  renameDigimon(
-    @Req() request: PlayerRequest,
-    @Body() body: RenameDigimonDto
-  ) {
+  renameDigimon(@Req() request: PlayerRequest, @Body() body: RenameDigimonDto) {
     return this.gameplay.renameDigimon(
       request.userId,
       body.digimonId,
