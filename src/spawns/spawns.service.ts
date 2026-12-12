@@ -525,7 +525,7 @@ export class SpawnsService {
     const instances: SpawnInstance[] = []
 
     for (const point of pointResult.rows) {
-      if (distanceInMeters(point, { latitude, longitude }) > radiusMeters) {
+      if (getDistanceInMeters(point, { latitude, longitude }) > radiusMeters) {
         continue
       }
 
