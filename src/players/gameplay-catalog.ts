@@ -41,7 +41,14 @@ const attackDefinitions: AttackDefinition[] = [
   ['awa', 'Awa', 'fast', 'Water', 5, 1.8],
   ['poyoyon-tackle', 'Poyoyon Tackle', 'charged', 'Null', 34, 8],
   ['pinecone', 'Pinecone', 'charged', 'Plant', 34, 8],
-  ['shinshukusei-no-aru-awa', 'Shinshukusei no aru Awa', 'charged', 'Water', 34, 8],
+  [
+    'shinshukusei-no-aru-awa',
+    'Shinshukusei no aru Awa',
+    'charged',
+    'Water',
+    34,
+    8
+  ],
   ['fox-tail', 'Fox Tail', 'charged', 'Null', 34, 8],
   ['sesshouseki', 'Sesshouseki', 'charged', 'Dark', 35, 8.5],
   ['pororo-breeze', 'Pororo Breeze', 'charged', 'Wind', 31, 7.5],
@@ -71,22 +78,67 @@ type SpeciesDefinition = [string, string, string, string[]]
 const speciesDefinitions: SpeciesDefinition[] = [
   ['budmon', 'Budmon', 'Jungle Troopers', ['san-no-awa-fast', 'dokutogetoge']],
   ['chibimon', 'Chibimon', "Dragon's Roar", ['tackle-fast', 'hop-attack']],
-  ['chocomon', 'Chocomon', 'Nature Spirits', ['san-no-awa-fast', 'double-bobble']],
-  ['dorimon', 'Dorimon', 'Nature Spirits', ['charge', 'san-no-awa-fast', 'metal-drop']],
+  [
+    'chocomon',
+    'Chocomon',
+    'Nature Spirits',
+    ['san-no-awa-fast', 'double-bobble']
+  ],
+  [
+    'dorimon',
+    'Dorimon',
+    'Nature Spirits',
+    ['charge', 'san-no-awa-fast', 'metal-drop']
+  ],
   ['gigimon', 'Gigimon', "Dragon's Roar", ['san-no-awa-fast', 'hot-bite']],
-  ['gummymon', 'Gummymon', 'Wind Guardians', ['san-no-awa-fast', 'double-bobble']],
+  [
+    'gummymon',
+    'Gummymon',
+    'Wind Guardians',
+    ['san-no-awa-fast', 'double-bobble']
+  ],
   ['hopmon', 'Hopmon', 'Metal Empire', ['tackle-fast', 'hop-hip']],
-  ['koromon', 'Koromon', 'Virus Busters', ['awa', 'san-no-awa-charged', 'poyoyon-tackle']],
+  [
+    'koromon',
+    'Koromon',
+    'Virus Busters',
+    ['awa', 'san-no-awa-charged', 'poyoyon-tackle']
+  ],
   ['minomon', 'Minomon', 'Jungle Troopers', ['san-no-awa-fast', 'pinecone']],
-  ['mochimon', 'Mochimon', 'Nature Spirits', ['awa', 'shinshukusei-no-aru-awa']],
+  [
+    'mochimon',
+    'Mochimon',
+    'Nature Spirits',
+    ['awa', 'shinshukusei-no-aru-awa']
+  ],
   ['nyaromon', 'Nyaromon', 'Virus Busters', ['awa', 'fox-tail']],
   ['pokomon', 'Pokomon', 'Nature Spirits', ['tackle-fast', 'sesshouseki']],
   ['poromon', 'Poromon', 'Wind Guardians', ['awa', 'pororo-breeze']],
-  ['pukamon', 'Pukamon', 'Deep Savers', ['awa', 'kuuki-no-awa', 'shabon-no-awa']],
+  [
+    'pukamon',
+    'Pukamon',
+    'Deep Savers',
+    ['awa', 'kuuki-no-awa', 'shabon-no-awa']
+  ],
   ['pyocomon', 'Pyocomon', 'Wind Guardians', ['awa', 'shabon-flower']],
-  ['tanemon', 'Tanemon', 'Jungle Troopers', ['awa', 'nenchakusei-no-awa', 'tackle-charged']],
-  ['tokomon', 'Tokomon', 'Virus Busters', ['awa', 'kamitsuki', 'san-no-awa-charged']],
-  ['tunomon', 'Tunomon', 'Nature Spirits', ['awa', 'san-no-awa-charged', 'tackle-charged']],
+  [
+    'tanemon',
+    'Tanemon',
+    'Jungle Troopers',
+    ['awa', 'nenchakusei-no-awa', 'tackle-charged']
+  ],
+  [
+    'tokomon',
+    'Tokomon',
+    'Virus Busters',
+    ['awa', 'kamitsuki', 'san-no-awa-charged']
+  ],
+  [
+    'tunomon',
+    'Tunomon',
+    'Nature Spirits',
+    ['awa', 'san-no-awa-charged', 'tackle-charged']
+  ],
   ['upamon', 'Upamon', 'Deep Savers', ['tackle-fast', 'shock-shout']],
   ['wanyamon', 'Wanyamon', 'Nature Spirits', ['awa', 'smile-fang']],
   ['yarmon', 'Yarmon', 'Nightmare Soldiers', ['paint-splash', 'rolling-black']]
