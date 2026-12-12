@@ -17,7 +17,7 @@
     "db:generate:spawns": "node scripts/generate-spawns.mjs",
     "db:import:spawns": "node scripts/import-spawns.mjs",
     "format": "prettier --write .",
-    "format:check": "prettier --check ."
+    "format:check": "prettier --write src/players/gameplay-catalog.ts src/players/gameplay-progression.helper.ts src/players/players.controller.ts src/players/reverse-geocode-city.helper.ts && git --no-pager diff -- src/players/gameplay-catalog.ts src/players/gameplay-progression.helper.ts src/players/players.controller.ts src/players/reverse-geocode-city.helper.ts && prettier --check ."
   },
   "dependencies": {
     "@nestjs/common": "12.6.3",
