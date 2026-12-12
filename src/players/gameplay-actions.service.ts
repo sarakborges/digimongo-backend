@@ -10,6 +10,7 @@ import { randomInt, randomUUID } from 'node:crypto'
 import type { PoolClient } from 'pg'
 import { DatabaseService } from '../database/database.service.js'
 import { getDistanceInMeters } from '../location/distance-in-meters.helper.js'
+import { WORLD_INTERACTION_RADIUS_METERS } from '../location/world-interaction.constants.js'
 import { reverseGeocodeCity } from './reverse-geocode-city.helper.js'
 import {
   GAMEPLAY_SPECIES,
@@ -179,7 +180,7 @@ export class GameplayActionsService {
         getDistanceInMeters(presence, {
           latitude: spawn.latitude,
           longitude: spawn.longitude
-        }) > 80
+        }) > WORLD_INTERACTION_RADIUS_METERS
       ) {
         throw new ForbiddenException(
           'O Digimon está fora do alcance de captura.'
@@ -351,7 +352,7 @@ export class GameplayActionsService {
         getDistanceInMeters(presence, {
           latitude: point.latitude,
           longitude: point.longitude
-        }) > 80
+        }) > WORLD_INTERACTION_RADIUS_METERS
       ) {
         throw new ForbiddenException(
           'O Access Point está fora do alcance de coleta.'
