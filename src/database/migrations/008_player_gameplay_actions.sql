@@ -12,11 +12,15 @@ CREATE INDEX IF NOT EXISTS player_captures_player_captured_at_idx
 
 CREATE TABLE IF NOT EXISTS public.player_access_point_interactions (
   player_id UUID NOT NULL REFERENCES public.players(id) ON DELETE CASCADE,
+  idempotency_key TEXT NOT NULL,
   access_point_id TEXT NOT NULL REFERENCES public.access_points(id) ON DELETE CASCADE,
   collected_at TIMESTAMPTZ NOT NULL,
   result JSONB NOT NULL CHECK (jsonb_typeof(result) = 'object'),
-  PRIMARY KEY (player_id, access_point_id)
+  PRIMARY KEY (player_id, idempotency_key)
 );
+
+CREATE INDEX IF NOT EXISTS player_access_point_interactions_latest_idx
+  ON public.player_access_point_interactions (player_id, access_point_id, collected_at DESC);
 
 ALTER TABLE public.player_captures ENABLE ROW LEVEL SECURITY;
 ALTER TABLE public.player_access_point_interactions ENABLE ROW LEVEL SECURITY;
