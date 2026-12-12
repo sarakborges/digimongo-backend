@@ -1,4 +1,9 @@
-import { BadRequestException, Injectable } from '@nestjs/common'
+import {
+  BadRequestException,
+  ConflictException,
+  Injectable,
+  NotFoundException
+} from '@nestjs/common'
 import { DatabaseService } from '../database/database.service.js'
 import {
   createGameplayEncounterData,
@@ -93,6 +98,12 @@ type SpawnInstance = {
   modifierVersions: Record<string, number>
   context: SpawnContext
   encounter: GameplayEncounterData
+}
+
+function asRecord(value: unknown): Record<string, unknown> {
+  return typeof value === 'object' && value !== null && !Array.isArray(value)
+    ? (value as Record<string, unknown>)
+    : {}
 }
 
 const NEST_MIGRATION_INTERVAL_MS = 14 * 24 * 60 * 60 * 1000
@@ -439,6 +450,89 @@ export class SpawnsService {
     private readonly players: PlayersService
   ) {}
 
+
+  async dismiss(userId: string, spawnId: string) {
+    const normalizedSpawnId = spawnId.trim()
+
+    if (!normalizedSpawnId) {
+      throw new BadRequestException('Spawn inválido.')
+    }
+
+    const playerId = await this.players.resolvePlayerId(userId)
+
+    return this.database.transaction(async (client) => {
+      const playerResult = await client.query<{
+        state: Record<string, unknown>
+      }>('SELECT state FROM players WHERE id = $1 FOR UPDATE', [playerId])
+      const player = playerResult.rows[0]
+
+      if (!player) {
+        throw new NotFoundException('Jogador não encontrado.')
+      }
+
+      const sightingResult = await client.query<{ spawn_id: string }>(
+        `SELECT spawn_id
+         FROM player_spawn_sightings
+         WHERE player_id = $1 AND spawn_id = $2
+         FOR SHARE`,
+        [playerId, normalizedSpawnId]
+      )
+
+      if (!sightingResult.rows[0]) {
+        throw new NotFoundException(
+          'Este spawn não foi apresentado ao jogador.'
+        )
+      }
+
+      const spawnResult = await client.query<{
+        expires_at: Date | string
+      }>(
+        'SELECT expires_at FROM spawn_instances WHERE id = $1 AND expires_at > NOW() FOR SHARE',
+        [normalizedSpawnId]
+      )
+      const spawn = spawnResult.rows[0]
+
+      if (!spawn) {
+        throw new NotFoundException('Este spawn não está mais disponível.')
+      }
+
+      const expiresAt = new Date(spawn.expires_at).getTime()
+      const currentState = asRecord(player.state)
+      const currentSpawnState = asRecord(currentState.spawnState)
+      const encounters = asRecord(currentSpawnState.encounters)
+      const dismissed = asRecord(currentSpawnState.dismissed)
+
+      if (Number(dismissed[normalizedSpawnId]) === expiresAt) {
+        return {
+          dismissed: true,
+          spawnId: normalizedSpawnId,
+          expiresAt,
+          state: player.state,
+          replayed: true
+        }
+      }
+
+      delete encounters[normalizedSpawnId]
+      dismissed[normalizedSpawnId] = expiresAt
+      const nextState = {
+        ...currentState,
+        spawnState: { ...currentSpawnState, encounters, dismissed }
+      }
+      const updated = await client.query<{ state: Record<string, unknown> }>(
+        'UPDATE players SET state = $2::jsonb, updated_at = NOW() WHERE id = $1 RETURNING state',
+        [playerId, JSON.stringify(nextState)]
+      )
+
+      return {
+        dismissed: true,
+        spawnId: normalizedSpawnId,
+        expiresAt,
+        state: updated.rows[0].state,
+        replayed: false
+      }
+    })
+  }
+
   async findNearby(
     userId: string,
     latitude: number,
@@ -496,6 +590,12 @@ export class SpawnsService {
       'DELETE FROM spawn_instances WHERE expires_at <= NOW()'
     )
     const playerId = await this.players.resolvePlayerId(userId)
+    const playerStateResult = await this.database.query<{
+      state: Record<string, unknown>
+    }>('SELECT state FROM players WHERE id = $1', [playerId])
+    const playerState = asRecord(playerStateResult.rows[0]?.state)
+    const spawnState = asRecord(playerState.spawnState)
+    const dismissedSpawns = asRecord(spawnState.dismissed)
 
     await this.database.query(
       `INSERT INTO player_world_presence (player_id, latitude, longitude, recorded_at)
@@ -557,6 +657,8 @@ export class SpawnsService {
       )
 
       const id = `${encodeURIComponent(point.id)}:${cycle.startsAt}`
+
+      if (Number(dismissedSpawns[id]) > now) continue
 
       instances.push({
         id,

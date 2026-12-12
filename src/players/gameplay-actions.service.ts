@@ -226,6 +226,14 @@ export class GameplayActionsService {
         species.codeFragmentDrop.max + 1
       )
       const currentState = asRecord(player.state)
+      const dismissedUntil = Number(
+        getSpawnState(currentState).dismissed[spawn.id]
+      )
+
+      if (dismissedUntil > Date.now()) {
+        throw new ConflictException('Este encontro já foi descartado.')
+      }
+
       const profile = asRecord(currentState.profile)
 
       if (
