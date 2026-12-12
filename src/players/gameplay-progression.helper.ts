@@ -48,7 +48,6 @@ export function getDailyActivityProgress(previousValue: unknown, now: Date) {
   if (lastDate === today) {
     return {
       streak: { lastDate: today, days: Math.max(days, 1) },
-      isFirstToday: false,
       bonusExperience: 0,
       bonusDigitalEnergy: 0
     }
@@ -59,7 +58,6 @@ export function getDailyActivityProgress(previousValue: unknown, now: Date) {
 
   return {
     streak: { lastDate: today, days: nextDays },
-    isFirstToday: true,
     bonusExperience: isSeventhDay ? 2500 : 500,
     bonusDigitalEnergy: isSeventhDay ? 25 : 10
   }
@@ -142,8 +140,7 @@ export function createCaptureProfile(
       patternDiscovered,
       experience: 100,
       firstSpeciesBonus,
-      dailyBonus: dailyProgress.bonusExperience,
-      noErrorsBonus: 0
+      dailyBonus: dailyProgress.bonusExperience
     }
   }
 }
