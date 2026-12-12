@@ -1,0 +1,33 @@
+name: Format backend gameplay branch
+
+on:
+  push:
+    branches:
+      - feat/format-backend-gameplay
+
+permissions:
+  contents: write
+
+jobs:
+  format-and-build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: feature/server-authoritative-capture-and-access-points
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: npm install
+      - name: Format gameplay files and push the result to the PR branch
+        run: |
+          npx prettier --write src/players/gameplay-catalog.ts src/players/gameplay-progression.helper.ts
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add src/players/gameplay-catalog.ts src/players/gameplay-progression.helper.ts
+          if ! git diff --cached --quiet; then
+            git commit -m "Format gameplay catalog and progression"
+            git push origin HEAD:feature/server-authoritative-capture-and-access-points
+          fi
+      - run: npm run format:check
+      - run: npm run build
