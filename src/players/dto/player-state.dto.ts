@@ -7,7 +7,6 @@ import {
   IsOptional,
   IsString,
   Length,
-  Matches,
   ValidateNested
 } from 'class-validator'
 
@@ -21,7 +20,6 @@ export class PlayerProfilePreferencesDto {
   @Transform(({ value }) => (typeof value === 'string' ? value.trim() : value))
   @IsString()
   @Length(1, 24)
-  @Matches(/\\S/)
   name?: string
 
   @IsOptional()

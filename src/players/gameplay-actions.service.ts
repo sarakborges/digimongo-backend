@@ -824,4 +824,5 @@ export class GameplayActionsService {
   ) {
     return this.consumeDigitama(userId, digitamaId, idempotencyKey, 'hatch')
   }
+
 }
