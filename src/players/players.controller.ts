@@ -8,7 +8,12 @@ import {
   Req,
   UseGuards
 } from '@nestjs/common'
-import { ApiBearerAuth, ApiHeader, ApiOperation, ApiTags } from '@nestjs/swagger'
+import {
+  ApiBearerAuth,
+  ApiHeader,
+  ApiOperation,
+  ApiTags
+} from '@nestjs/swagger'
 import { CaptureSpawnDto } from './dto/capture-spawn.dto.js'
 import { CollectAccessPointDto } from './dto/collect-access-point.dto.js'
 import { PlayerStateDto } from './dto/player-state.dto.js'
