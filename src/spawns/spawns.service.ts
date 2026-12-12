@@ -615,7 +615,10 @@ export class SpawnsService {
          FROM jsonb_to_recordset($2::jsonb) AS item(spawn_id text)
          ON CONFLICT (player_id, spawn_id)
          DO UPDATE SET seen_at = NOW()`,
-        [playerId, JSON.stringify(savedResult.rows.map((row) => ({ spawn_id: row.id })))]
+        [
+          playerId,
+          JSON.stringify(savedResult.rows.map((row) => ({ spawn_id: row.id })))
+        ]
       )
     }
 
