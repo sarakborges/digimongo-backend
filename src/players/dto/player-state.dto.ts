@@ -1,19 +1,44 @@
-import { IsArray, IsObject, IsOptional } from 'class-validator'
+import { Type } from 'class-transformer'
+import {
+  ArrayUnique,
+  IsArray,
+  IsIn,
+  IsObject,
+  IsOptional,
+  IsString,
+  Length,
+  ValidateNested
+} from 'class-validator'
+
+export class DigimonCollectionSortDto {
+  @IsIn(['recent', 'name', 'cp'])
+  method!: string
+}
+
+export class PlayerProfilePreferencesDto {
+  @IsOptional()
+  @IsString()
+  @Length(1, 24)
+  name?: string
+
+  @IsOptional()
+  @IsArray()
+  @ArrayUnique()
+  @IsString({ each: true })
+  @IsIn(['poi', 'dungeon'], { each: true })
+  seenPages?: string[]
+
+  @IsOptional()
+  @IsObject()
+  @ValidateNested()
+  @Type(() => DigimonCollectionSortDto)
+  digimonCollectionSort?: DigimonCollectionSortDto
+}
 
 export class PlayerStateDto {
   @IsOptional()
   @IsObject()
-  profile?: Record<string, unknown>
-
-  @IsOptional()
-  @IsArray()
-  collection?: unknown[]
-
-  @IsOptional()
-  @IsArray()
-  digitamas?: unknown[]
-
-  @IsOptional()
-  @IsObject()
-  spawnState?: Record<string, unknown>
+  @ValidateNested()
+  @Type(() => PlayerProfilePreferencesDto)
+  profile?: PlayerProfilePreferencesDto
 }
