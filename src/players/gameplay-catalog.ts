@@ -186,8 +186,7 @@ export function selectGameplayAttacks(
 
   return {
     fastAttack: fastAttacks[Math.floor(random() * fastAttacks.length)],
-    chargedAttack:
-      chargedAttacks[Math.floor(random() * chargedAttacks.length)]
+    chargedAttack: chargedAttacks[Math.floor(random() * chargedAttacks.length)]
   }
 }
 
