@@ -12,8 +12,3 @@ export class RenameDigimonDto extends DigimonActionDto {
   nickname!: string
 }
 
-export class DigitamaActionDto {
-  @IsString()
-  @Length(1, 300)
-  digitamaId!: string
-}

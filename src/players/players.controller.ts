@@ -16,11 +16,7 @@ import {
 } from '@nestjs/swagger'
 import { CaptureSpawnDto } from './dto/capture-spawn.dto.js'
 import { CollectAccessPointDto } from './dto/collect-access-point.dto.js'
-import {
-  DigitamaActionDto,
-  DigimonActionDto,
-  RenameDigimonDto
-} from './dto/player-actions.dto.js'
+import { DigimonActionDto, RenameDigimonDto } from './dto/player-actions.dto.js'
 import { PlayerStateDto } from './dto/player-state.dto.js'
 import { GameplayActionsService } from './gameplay-actions.service.js'
 import { PlayerTokenGuard } from './player-token.guard.js'
@@ -121,33 +117,4 @@ export class PlayersController {
     )
   }
 
-  @Post('digitamas/remove')
-  @ApiOperation({ summary: 'Remove uma Digitama da coleção' })
-  @ApiHeader({ name: 'Idempotency-Key', required: true })
-  removeDigitama(
-    @Req() request: PlayerRequest,
-    @Body() body: DigitamaActionDto,
-    @Headers('idempotency-key') idempotencyKey: string
-  ) {
-    return this.gameplay.removeDigitama(
-      request.userId,
-      body.digitamaId,
-      idempotencyKey
-    )
-  }
-
-  @Post('digitamas/hatch')
-  @ApiOperation({ summary: 'Incuba uma Digitama e registra a estatística' })
-  @ApiHeader({ name: 'Idempotency-Key', required: true })
-  hatchDigitama(
-    @Req() request: PlayerRequest,
-    @Body() body: DigitamaActionDto,
-    @Headers('idempotency-key') idempotencyKey: string
-  ) {
-    return this.gameplay.hatchDigitama(
-      request.userId,
-      body.digitamaId,
-      idempotencyKey
-    )
-  }
 }

@@ -13,6 +13,9 @@ import {
 export class DigimonCollectionSortDto {
   @IsIn(['recent', 'name', 'cp'])
   method!: string
+
+  @IsIn(['ascending', 'descending'])
+  direction!: string
 }
 
 export class PlayerProfilePreferencesDto {
@@ -26,7 +29,7 @@ export class PlayerProfilePreferencesDto {
   @IsArray()
   @ArrayUnique()
   @IsString({ each: true })
-  @IsIn(['poi', 'dungeon'], { each: true })
+  @IsIn(['poi', 'dungeon', 'research', 'quests'], { each: true })
   seenPages?: string[]
 
   @IsOptional()
