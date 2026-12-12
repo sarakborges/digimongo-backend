@@ -1,4 +1,13 @@
-import { Body, Controller, Get, Header, Post, Query, Req, UseGuards } from '@nestjs/common'
+import {
+  Body,
+  Controller,
+  Get,
+  Header,
+  Post,
+  Query,
+  Req,
+  UseGuards
+} from '@nestjs/common'
 import { ApiBearerAuth, ApiOperation, ApiQuery, ApiTags } from '@nestjs/swagger'
 import { AccessPointsService } from './access-points.service.js'
 import { PlayerTokenGuard } from '../players/player-token.guard.js'
