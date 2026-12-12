@@ -70,9 +70,7 @@ async function getNominatimCity(
   const result = (await response.json()) as NominatimResponse
   const address = result.address
 
-  return normalizeCity(
-    address?.city ?? address?.municipality ?? address?.town
-  )
+  return normalizeCity(address?.city ?? address?.municipality ?? address?.town)
 }
 
 export async function reverseGeocodeCity(
