@@ -19,9 +19,7 @@ function getSaoPauloDateKey(date: Date): string {
     month: '2-digit',
     day: '2-digit'
   }).formatToParts(date)
-  const value = Object.fromEntries(
-    parts.map((part) => [part.type, part.value])
-  )
+  const value = Object.fromEntries(parts.map((part) => [part.type, part.value]))
 
   return value.year + '-' + value.month + '-' + value.day
 }
@@ -56,8 +54,7 @@ export function getDailyActivityProgress(previousValue: unknown, now: Date) {
     }
   }
 
-  const nextDays =
-    lastDate === getPreviousDateKey(today) ? (days % 7) + 1 : 1
+  const nextDays = lastDate === getPreviousDateKey(today) ? (days % 7) + 1 : 1
   const isSeventhDay = nextDays === 7
 
   return {
@@ -123,8 +120,7 @@ export function createCaptureProfile(
     },
     statistics: {
       ...statistics,
-      totalDigimonsCaught:
-        (Number(statistics.totalDigimonsCaught) || 0) + 1,
+      totalDigimonsCaught: (Number(statistics.totalDigimonsCaught) || 0) + 1,
       speciesCaught: [...new Set([...speciesCaught, speciesId])],
       fieldsCaught: [...new Set([...fieldsCaught, ...normalizedFields])],
       attributesCaught: [...new Set([...attributesCaught, attribute])],

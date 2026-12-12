@@ -393,13 +393,9 @@ export const GAMEPLAY_SPECIES: Record<string, GameplaySpecies> = {
 }
 
 export function selectGameplayAttacks(attackIds: string[]) {
-  const available = attackIds
-    .map((id) => GAMEPLAY_ATTACKS[id])
-    .filter(Boolean)
+  const available = attackIds.map((id) => GAMEPLAY_ATTACKS[id]).filter(Boolean)
   const fastAttacks = available.filter((attack) => attack.type === 'fast')
-  const chargedAttacks = available.filter(
-    (attack) => attack.type === 'charged'
-  )
+  const chargedAttacks = available.filter((attack) => attack.type === 'charged')
 
   if (!fastAttacks.length || !chargedAttacks.length) {
     throw new Error('A espécie não possui ataques válidos para captura.')
