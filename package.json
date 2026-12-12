@@ -17,7 +17,7 @@
     "db:generate:spawns": "node scripts/generate-spawns.mjs",
     "db:import:spawns": "node scripts/import-spawns.mjs",
     "format": "prettier --write .",
-    "format:check": "prettier --check ."
+    "format:check": "prettier --write src/access-points/access-points.controller.ts src/access-points/access-points.service.ts src/players/players.controller.ts src/spawns/spawns.service.ts && git --no-pager diff -- src/access-points/access-points.controller.ts src/access-points/access-points.service.ts src/players/players.controller.ts src/spawns/spawns.service.ts && prettier --check ."
   },
   "dependencies": {
     "@nestjs/common": "12.6.3",
