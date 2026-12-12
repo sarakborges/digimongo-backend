@@ -6,6 +6,7 @@ import {
   UnauthorizedException
 } from '@nestjs/common'
 import { randomInt, randomUUID } from 'node:crypto'
+import type { PoolClient } from 'pg'
 import { DatabaseService } from '../database/database.service.js'
 import { GAMEPLAY_SPECIES, selectGameplayAttacks } from './gameplay-catalog.js'
 import {
@@ -17,14 +18,12 @@ type PlayerRow = { id: string; state: Record<string, unknown> }
 type SpawnRow = {
   id: string
   species_id: string
-  latitude: number
-  longitude: number
   expires_at: Date | string
 }
 
 function asRecord(value: unknown): Record<string, unknown> {
   return typeof value === 'object' && value !== null && !Array.isArray(value)
-    ? value as Record<string, unknown>
+    ? (value as Record<string, unknown>)
     : {}
 }
 
@@ -34,6 +33,7 @@ function getPlayerCollection(state: Record<string, unknown>) {
 
 function getSpawnState(state: Record<string, unknown>) {
   const value = asRecord(state.spawnState)
+
   return {
     ...value,
     encounters: { ...asRecord(value.encounters) },
@@ -45,24 +45,34 @@ function getSpawnState(state: Record<string, unknown>) {
 export class GameplayActionsService {
   constructor(private readonly database: DatabaseService) {}
 
-  private async lockPlayer(userId: string, client: Parameters<Parameters<DatabaseService['transaction']>[0]>[0]): Promise<PlayerRow> {
+  private async lockPlayer(
+    userId: string,
+    client: PoolClient
+  ): Promise<PlayerRow> {
     await client.query(
       `INSERT INTO players (auth_user_id, state)
        VALUES ($1, '{}'::jsonb)
        ON CONFLICT (auth_user_id) DO NOTHING`,
       [userId]
     )
+
     const result = await client.query<PlayerRow>(
       'SELECT id, state FROM players WHERE auth_user_id = $1 FOR UPDATE',
       [userId]
     )
     const player = result.rows[0]
-    if (!player) throw new UnauthorizedException('Jogador não encontrado.')
+
+    if (!player) {
+      throw new UnauthorizedException('Jogador não encontrado.')
+    }
+
     return player
   }
 
   async captureSpawn(userId: string, spawnId: string) {
-    if (!spawnId.trim()) throw new BadRequestException('Spawn inválido.')
+    if (!spawnId.trim()) {
+      throw new BadRequestException('Spawn inválido.')
+    }
 
     return this.database.transaction(async (client) => {
       const player = await this.lockPlayer(userId, client)
@@ -80,39 +90,39 @@ export class GameplayActionsService {
       }
 
       const spawnResult = await client.query<SpawnRow>(
-        `SELECT id, species_id, latitude, longitude, expires_at
+        `SELECT id, species_id, expires_at
          FROM spawn_instances
          WHERE id = $1 AND expires_at > NOW()
          FOR SHARE`,
         [spawnId]
       )
       const spawn = spawnResult.rows[0]
+
       if (!spawn) {
         throw new NotFoundException('Este spawn não está mais disponível.')
       }
 
       const species = GAMEPLAY_SPECIES[spawn.species_id]
+
       if (!species) {
-        throw new ConflictException('A espécie deste spawn não possui configuração de gameplay.')
+        throw new ConflictException(
+          'A espécie deste spawn não possui configuração de gameplay.'
+        )
       }
 
       const capturedAt = Date.now()
-      const level = 1 + randomInt(0, 59) / 2
-      const ivs = {
-        attack: randomInt(0, 16),
-        defense: randomInt(0, 16),
-        stamina: randomInt(0, 16)
-      }
-      const attacks = selectGameplayAttacks(species.attackIds)
       const digimon = {
         id: `${spawn.id}-${randomUUID()}`,
         speciesId: species.id,
         name: species.name,
         capturedAt,
-        level,
-        ivs,
-        fastAttack: attacks.fastAttack,
-        chargedAttack: attacks.chargedAttack
+        level: 1 + randomInt(0, 59) / 2,
+        ivs: {
+          attack: randomInt(0, 16),
+          defense: randomInt(0, 16),
+          stamina: randomInt(0, 16)
+        },
+        ...selectGameplayAttacks(species.attackIds)
       }
       const codeFragments = randomInt(
         species.codeFragmentDrop.min,
@@ -120,8 +130,15 @@ export class GameplayActionsService {
       )
       const currentState = asRecord(player.state)
       const profile = asRecord(currentState.profile)
-      if (!Object.keys(profile).length || typeof profile.name !== 'string' || !profile.name.trim()) {
-        throw new ConflictException('O jogador precisa ter um nome antes de capturar Digimons.')
+
+      if (
+        !Object.keys(profile).length ||
+        typeof profile.name !== 'string' ||
+        !profile.name.trim()
+      ) {
+        throw new ConflictException(
+          'O jogador precisa ter um nome antes de capturar Digimons.'
+        )
       }
 
       const { profile: nextProfile, rewards } = createCaptureProfile(
@@ -136,8 +153,10 @@ export class GameplayActionsService {
       const spawnState = getSpawnState(currentState)
       const encounters = asRecord(spawnState.encounters)
       const dismissed = asRecord(spawnState.dismissed)
+
       delete encounters[spawn.id]
       dismissed[spawn.id] = new Date(spawn.expires_at).getTime()
+
       const nextState = {
         ...currentState,
         profile: nextProfile,
@@ -149,6 +168,7 @@ export class GameplayActionsService {
         [player.id, JSON.stringify(nextState)]
       )
       const result = { digimon, rewards }
+
       await client.query(
         'INSERT INTO player_captures (player_id, spawn_id, result) VALUES ($1, $2, $3::jsonb)',
         [player.id, spawnId, JSON.stringify(result)]
@@ -159,7 +179,9 @@ export class GameplayActionsService {
   }
 
   async collectAccessPoint(userId: string, accessPointId: string) {
-    if (!accessPointId.trim()) throw new BadRequestException('Access Point inválido.')
+    if (!accessPointId.trim()) {
+      throw new BadRequestException('Access Point inválido.')
+    }
 
     return this.database.transaction(async (client) => {
       const player = await this.lockPlayer(userId, client)
@@ -167,8 +189,11 @@ export class GameplayActionsService {
         'SELECT id FROM access_points WHERE id = $1 AND available = TRUE',
         [accessPointId]
       )
+
       if (!pointResult.rows[0]) {
-        throw new NotFoundException('Access Point não encontrado ou indisponível.')
+        throw new NotFoundException(
+          'Access Point não encontrado ou indisponível.'
+        )
       }
 
       const now = new Date()
@@ -185,6 +210,7 @@ export class GameplayActionsService {
 
       if (lastInteraction) {
         const collectedAt = new Date(lastInteraction.collected_at).getTime()
+
         if (nowMs - collectedAt < cooldownMs) {
           return {
             ...lastInteraction.result,
@@ -196,12 +222,20 @@ export class GameplayActionsService {
 
       const currentState = asRecord(player.state)
       const profile = asRecord(currentState.profile)
-      if (!Object.keys(profile).length || typeof profile.name !== 'string' || !profile.name.trim()) {
-        throw new ConflictException('O jogador precisa ter um nome antes de interagir com Access Points.')
+
+      if (
+        !Object.keys(profile).length ||
+        typeof profile.name !== 'string' ||
+        !profile.name.trim()
+      ) {
+        throw new ConflictException(
+          'O jogador precisa ter um nome antes de interagir com Access Points.'
+        )
       }
 
       const existingCooldowns = asRecord(profile.pointOfInterestCooldowns)
       const cooldownFromProfile = Number(existingCooldowns[accessPointId]) || 0
+
       if (cooldownFromProfile > nowMs) {
         throw new ConflictException('Este Access Point ainda está em cooldown.')
       }
@@ -219,11 +253,15 @@ export class GameplayActionsService {
         [player.id, JSON.stringify(nextState)]
       )
       const result = { cooldownUntil, rewards }
+
       await client.query(
-        `INSERT INTO player_access_point_interactions (player_id, access_point_id, collected_at, result)
+        `INSERT INTO player_access_point_interactions
+           (player_id, access_point_id, collected_at, result)
          VALUES ($1, $2, $3, $4::jsonb)
          ON CONFLICT (player_id, access_point_id)
-         DO UPDATE SET collected_at = EXCLUDED.collected_at, result = EXCLUDED.result`,
+         DO UPDATE SET
+           collected_at = EXCLUDED.collected_at,
+           result = EXCLUDED.result`,
         [player.id, accessPointId, now, JSON.stringify(result)]
       )
 
