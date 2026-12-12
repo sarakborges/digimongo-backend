@@ -244,14 +244,20 @@ export class GameplayActionsService {
     return this.database.transaction(async (client) => {
       const player = await this.lockPlayer(userId, client)
       const previousRequest = await client.query<{
-        collected_at: Date | string
+        access_point_id: string
         result: Record<string, unknown>
       }>(
-        'SELECT collected_at, result FROM player_access_point_interactions WHERE player_id = $1 AND idempotency_key = $2',
+        'SELECT access_point_id, result FROM player_access_point_interactions WHERE player_id = $1 AND idempotency_key = $2',
         [player.id, idempotencyKey]
       )
 
       if (previousRequest.rows[0]) {
+        if (previousRequest.rows[0].access_point_id !== accessPointId) {
+          throw new ConflictException(
+            'A chave de idempotência já foi usada em outra ação.'
+          )
+        }
+
         return {
           ...previousRequest.rows[0].result,
           state: player.state,
