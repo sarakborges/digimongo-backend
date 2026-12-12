@@ -228,13 +228,36 @@ export class GameplayActionsService {
     })
   }
 
-  async collectAccessPoint(userId: string, accessPointId: string) {
+  async collectAccessPoint(
+    userId: string,
+    accessPointId: string,
+    idempotencyKey: string
+  ) {
     if (!accessPointId.trim()) {
       throw new BadRequestException('Access Point inválido.')
     }
 
+    if (!/^[a-zA-Z0-9._:-]{1,128}$/.test(idempotencyKey ?? '')) {
+      throw new BadRequestException('Chave de idempotência inválida.')
+    }
+
     return this.database.transaction(async (client) => {
       const player = await this.lockPlayer(userId, client)
+      const previousRequest = await client.query<{
+        collected_at: Date | string
+        result: Record<string, unknown>
+      }>(
+        'SELECT collected_at, result FROM player_access_point_interactions WHERE player_id = $1 AND idempotency_key = $2',
+        [player.id, idempotencyKey]
+      )
+
+      if (previousRequest.rows[0]) {
+        return {
+          ...previousRequest.rows[0].result,
+          state: player.state,
+          replayed: true
+        }
+      }
       const pointResult = await client.query<{ id: string }>(
         'SELECT id FROM access_points WHERE id = $1 AND available = TRUE',
         [accessPointId]
@@ -252,7 +275,7 @@ export class GameplayActionsService {
         collected_at: Date | string
         result: Record<string, unknown>
       }>(
-        'SELECT collected_at, result FROM player_access_point_interactions WHERE player_id = $1 AND access_point_id = $2 FOR UPDATE',
+        'SELECT collected_at, result FROM player_access_point_interactions WHERE player_id = $1 AND access_point_id = $2 ORDER BY collected_at DESC LIMIT 1',
         [player.id, accessPointId]
       )
       const lastInteraction = existing.rows[0]
@@ -262,6 +285,19 @@ export class GameplayActionsService {
         const collectedAt = new Date(lastInteraction.collected_at).getTime()
 
         if (nowMs - collectedAt < cooldownMs) {
+          await client.query(
+            `INSERT INTO player_access_point_interactions
+               (player_id, idempotency_key, access_point_id, collected_at, result)
+             VALUES ($1, $2, $3, $4, $5::jsonb)`,
+            [
+              player.id,
+              idempotencyKey,
+              accessPointId,
+              lastInteraction.collected_at,
+              JSON.stringify(lastInteraction.result)
+            ]
+          )
+
           return {
             ...lastInteraction.result,
             state: player.state,
@@ -306,13 +342,15 @@ export class GameplayActionsService {
 
       await client.query(
         `INSERT INTO player_access_point_interactions
-           (player_id, access_point_id, collected_at, result)
-         VALUES ($1, $2, $3, $4::jsonb)
-         ON CONFLICT (player_id, access_point_id)
-         DO UPDATE SET
-           collected_at = EXCLUDED.collected_at,
-           result = EXCLUDED.result`,
-        [player.id, accessPointId, now, JSON.stringify(result)]
+           (player_id, idempotency_key, access_point_id, collected_at, result)
+         VALUES ($1, $2, $3, $4, $5::jsonb)`,
+        [
+          player.id,
+          idempotencyKey,
+          accessPointId,
+          now,
+          JSON.stringify(result)
+        ]
       )
 
       return { ...result, state: updated.rows[0].state, replayed: false }
