@@ -2,6 +2,7 @@ import {
   Body,
   Controller,
   Get,
+  Headers,
   Patch,
   Post,
   Req,
@@ -51,8 +52,13 @@ export class PlayersController {
   @ApiOperation({ summary: 'Coleta a recompensa de um Access Point' })
   collectAccessPoint(
     @Req() request: PlayerRequest,
-    @Body() body: CollectAccessPointDto
+    @Body() body: CollectAccessPointDto,
+    @Headers('idempotency-key') idempotencyKey: string
   ) {
-    return this.gameplay.collectAccessPoint(request.userId, body.accessPointId)
+    return this.gameplay.collectAccessPoint(
+      request.userId,
+      body.accessPointId,
+      idempotencyKey
+    )
   }
 }
