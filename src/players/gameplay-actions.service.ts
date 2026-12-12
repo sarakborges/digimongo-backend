@@ -9,7 +9,7 @@ import { randomInt, randomUUID } from 'node:crypto'
 import type { PoolClient } from 'pg'
 import { DatabaseService } from '../database/database.service.js'
 import { reverseGeocodeCity } from './reverse-geocode-city.helper.js'
-import { GAMEPLAY_SPECIES, selectGameplayAttacks } from './gameplay-catalog.js'
+import { GAMEPLAY_SPECIES, type GameplayEncounterData } from './gameplay-catalog.js'
 import {
   createAccessPointProfile,
   createCaptureProfile
@@ -22,6 +22,7 @@ type SpawnRow = {
   latitude: number
   longitude: number
   expires_at: Date | string
+  encounter_data: GameplayEncounterData
 }
 
 function asRecord(value: unknown): Record<string, unknown> {
@@ -77,6 +78,37 @@ export class GameplayActionsService {
       throw new BadRequestException('Spawn inválido.')
     }
 
+    const previousCapture = await this.database.query<{ id: string }>(
+      `SELECT captures.id
+       FROM player_captures AS captures
+       INNER JOIN players ON players.id = captures.player_id
+       WHERE players.auth_user_id = $1 AND captures.spawn_id = $2
+       LIMIT 1`,
+      [userId, spawnId]
+    )
+    let city: string | undefined
+
+    if (!previousCapture.rows[0]) {
+      const spawnPreview = await this.database.query<{
+        latitude: number
+        longitude: number
+      }>(
+        `SELECT latitude, longitude
+         FROM spawn_instances
+         WHERE id = $1 AND expires_at > NOW()`,
+        [spawnId]
+      )
+      const preview = spawnPreview.rows[0]
+
+      if (!preview) {
+        throw new NotFoundException('Este spawn não está mais disponível.')
+      }
+
+      city =
+        (await reverseGeocodeCity(preview.latitude, preview.longitude)) ??
+        undefined
+    }
+
     return this.database.transaction(async (client) => {
       const player = await this.lockPlayer(userId, client)
       const existing = await client.query<{ result: Record<string, unknown> }>(
@@ -93,7 +125,7 @@ export class GameplayActionsService {
       }
 
       const spawnResult = await client.query<SpawnRow>(
-        `SELECT id, species_id, latitude, longitude, expires_at
+        `SELECT id, species_id, latitude, longitude, expires_at, encounter_data
          FROM spawn_instances
          WHERE id = $1 AND expires_at > NOW()
          FOR SHARE`,
@@ -113,20 +145,30 @@ export class GameplayActionsService {
         )
       }
 
+      const encounter = spawn.encounter_data
+
+      if (
+        !encounter ||
+        !Number.isFinite(encounter.level) ||
+        !encounter.ivs ||
+        !encounter.fastAttack ||
+        !encounter.chargedAttack
+      ) {
+        throw new ConflictException(
+          'Os dados deste encontro ainda não estão disponíveis.'
+        )
+      }
+
       const capturedAt = Date.now()
-      const city = await reverseGeocodeCity(spawn.latitude, spawn.longitude)
       const digimon = {
         id: `${spawn.id}-${randomUUID()}`,
         speciesId: species.id,
         name: species.name,
         capturedAt,
-        level: 1 + randomInt(0, 59) / 2,
-        ivs: {
-          attack: randomInt(0, 16),
-          defense: randomInt(0, 16),
-          stamina: randomInt(0, 16)
-        },
-        ...selectGameplayAttacks(species.attackIds),
+        level: encounter.level,
+        ivs: encounter.ivs,
+        fastAttack: encounter.fastAttack,
+        chargedAttack: encounter.chargedAttack,
         ...(city ? { city } : {})
       }
       const codeFragments = randomInt(
