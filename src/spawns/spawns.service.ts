@@ -4,6 +4,8 @@ import {
   createGameplayEncounterData,
   type GameplayEncounterData
 } from '../players/gameplay-catalog.js'
+import { PlayersService } from '../players/players.service.js'
+import { getDistanceInMeters } from '../location/distance-in-meters.helper.js'
 
 type SpawnContext = {
   habitatId?: string
@@ -213,29 +215,6 @@ function geometryContainsPoint(
   }
 
   return false
-}
-
-function distanceInMeters(
-  first: Pick<SpawnPointRow, 'latitude' | 'longitude'>,
-  second: { latitude: number; longitude: number }
-): number {
-  const earthRadiusMeters = 6371008.8
-  const toRadians = (degrees: number) => (degrees * Math.PI) / 180
-  const latitudeDelta = toRadians(second.latitude - first.latitude)
-  const longitudeDelta = toRadians(second.longitude - first.longitude)
-  const firstLatitude = toRadians(first.latitude)
-  const secondLatitude = toRadians(second.latitude)
-  const haversine =
-    Math.sin(latitudeDelta / 2) ** 2 +
-    Math.cos(firstLatitude) *
-      Math.cos(secondLatitude) *
-      Math.sin(longitudeDelta / 2) ** 2
-
-  return (
-    earthRadiusMeters *
-    2 *
-    Math.atan2(Math.sqrt(haversine), Math.sqrt(1 - haversine))
-  )
 }
 
 function matchesModifier(
@@ -455,9 +434,13 @@ function resolveSpecies(
 
 @Injectable()
 export class SpawnsService {
-  constructor(private readonly database: DatabaseService) {}
+  constructor(
+    private readonly database: DatabaseService,
+    private readonly players: PlayersService
+  ) {}
 
   async findNearby(
+    userId: string,
     latitude: number,
     longitude: number,
     radiusMeters: number
@@ -511,6 +494,18 @@ export class SpawnsService {
     const now = Date.now()
     await this.database.query(
       'DELETE FROM spawn_instances WHERE expires_at <= NOW()'
+    )
+    const playerId = await this.players.resolvePlayerId(userId)
+
+    await this.database.query(
+      `INSERT INTO player_world_presence (player_id, latitude, longitude, recorded_at)
+       VALUES ($1, $2, $3, NOW())
+       ON CONFLICT (player_id)
+       DO UPDATE SET
+         latitude = EXCLUDED.latitude,
+         longitude = EXCLUDED.longitude,
+         recorded_at = NOW()`,
+      [playerId, latitude, longitude]
     )
     const profiles = new Map(
       profileResult.rows.map((profile) => [profile.id, profile])
@@ -612,6 +607,17 @@ export class SpawnsService {
       'SELECT id, spawn_point_id, species_id, latitude, longitude, EXTRACT(EPOCH FROM spawned_at) * 1000 AS spawned_at, EXTRACT(EPOCH FROM expires_at) * 1000 AS expires_at, profile_version, pool_version, modifier_versions, context, encounter_data FROM spawn_instances WHERE id = ANY($1::text[]) AND expires_at > NOW() ORDER BY spawned_at, id',
       [ids]
     )
+
+    if (savedResult.rows.length > 0) {
+      await this.database.query(
+        `INSERT INTO player_spawn_sightings (player_id, spawn_id, seen_at)
+         SELECT $1, item.spawn_id, NOW()
+         FROM jsonb_to_recordset($2::jsonb) AS item(spawn_id text)
+         ON CONFLICT (player_id, spawn_id)
+         DO UPDATE SET seen_at = NOW()`,
+        [playerId, JSON.stringify(savedResult.rows.map((row) => ({ spawn_id: row.id })))]
+      )
+    }
 
     return savedResult.rows.map((row) => ({
       id: row.id,
