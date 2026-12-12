@@ -70,7 +70,8 @@ export function createCaptureProfile(
   attribute: string,
   patternDropChance: number,
   codeFragments: number,
-  now: Date
+  now: Date,
+  noErrors: boolean
 ) {
   const current = asRecord(currentValue)
   const statistics = asRecord(current.statistics)
@@ -86,6 +87,7 @@ export function createCaptureProfile(
     now
   )
   const firstSpeciesBonus = isFirstSpeciesCapture ? 500 : 0
+  const noErrorsBonus = noErrors ? 50 : 0
   const patternDiscovered =
     !asStringArray(current.discoveredPatterns).includes(speciesId) &&
     Math.random() < patternDropChance
@@ -103,7 +105,8 @@ export function createCaptureProfile(
       (Number(current.experience) || 0) +
       100 +
       firstSpeciesBonus +
-      dailyProgress.bonusExperience,
+      dailyProgress.bonusExperience +
+      noErrorsBonus,
     digitalEnergy: (Number(current.digitalEnergy) || 0) + 100,
     speciesCodes: {
       ...speciesCodeCounts,
@@ -140,7 +143,8 @@ export function createCaptureProfile(
       patternDiscovered,
       experience: 100,
       firstSpeciesBonus,
-      dailyBonus: dailyProgress.bonusExperience
+      dailyBonus: dailyProgress.bonusExperience,
+      noErrorsBonus
     }
   }
 }
