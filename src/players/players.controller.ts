@@ -95,7 +95,9 @@ export class PlayersController {
   }
 
   @Post('digimons/power-up')
-  @ApiOperation({ summary: 'Aplica Power Up com custos calculados no servidor' })
+  @ApiOperation({
+    summary: 'Aplica Power Up com custos calculados no servidor'
+  })
   @ApiHeader({ name: 'Idempotency-Key', required: true })
   powerUpDigimon(
     @Req() request: PlayerRequest,
