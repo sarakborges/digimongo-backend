@@ -1,5 +1,9 @@
 import { BadRequestException, Injectable } from '@nestjs/common'
 import { DatabaseService } from '../database/database.service.js'
+import {
+  createGameplayEncounterData,
+  type GameplayEncounterData
+} from '../players/gameplay-catalog.js'
 
 type SpawnContext = {
   habitatId?: string
@@ -86,6 +90,7 @@ type SpawnInstance = {
   poolVersion: number
   modifierVersions: Record<string, number>
   context: SpawnContext
+  encounter: GameplayEncounterData
 }
 
 const NEST_MIGRATION_INTERVAL_MS = 14 * 24 * 60 * 60 * 1000
@@ -556,8 +561,10 @@ export class SpawnsService {
         result.applicable.map((modifier) => [modifier.id, modifier.version])
       )
 
+      const id = `${encodeURIComponent(point.id)}:${cycle.startsAt}`
+
       instances.push({
-        id: `${encodeURIComponent(point.id)}:${cycle.startsAt}`,
+        id,
         spawnPointId: point.id,
         speciesId: result.speciesId,
         latitude: point.latitude,
@@ -568,14 +575,18 @@ export class SpawnsService {
         profileVersion: profile.version,
         poolVersion: pool.version,
         modifierVersions,
-        context
+        context,
+        encounter: createGameplayEncounterData(
+          result.speciesId,
+          createSeededRandom(`digimon-encounter:${id}`)
+        )
       })
     }
 
     if (!instances.length) return []
 
     await this.database.query(
-      'INSERT INTO spawn_instances (id, spawn_point_id, species_id, latitude, longitude, spawned_at, expires_at, profile_version, pool_version, modifier_versions, context) SELECT item.id, item.spawn_point_id, item.species_id, item.latitude, item.longitude, to_timestamp(item.spawned_at / 1000.0), to_timestamp(item.expires_at / 1000.0), item.profile_version, item.pool_version, item.modifier_versions, item.context FROM jsonb_to_recordset($1::jsonb) AS item(id text, spawn_point_id text, species_id text, latitude double precision, longitude double precision, spawned_at double precision, expires_at double precision, profile_version integer, pool_version integer, modifier_versions jsonb, context jsonb) ON CONFLICT (id) DO NOTHING',
+      'INSERT INTO spawn_instances (id, spawn_point_id, species_id, latitude, longitude, spawned_at, expires_at, profile_version, pool_version, modifier_versions, context, encounter_data) SELECT item.id, item.spawn_point_id, item.species_id, item.latitude, item.longitude, to_timestamp(item.spawned_at / 1000.0), to_timestamp(item.expires_at / 1000.0), item.profile_version, item.pool_version, item.modifier_versions, item.context, item.encounter_data FROM jsonb_to_recordset($1::jsonb) AS item(id text, spawn_point_id text, species_id text, latitude double precision, longitude double precision, spawned_at double precision, expires_at double precision, profile_version integer, pool_version integer, modifier_versions jsonb, context jsonb, encounter_data jsonb) ON CONFLICT (id) DO UPDATE SET encounter_data = EXCLUDED.encounter_data WHERE spawn_instances.encounter_data = \'{}\'::jsonb',
       [
         JSON.stringify(
           instances.map((instance) => ({
@@ -589,7 +600,8 @@ export class SpawnsService {
             profile_version: instance.profileVersion,
             pool_version: instance.poolVersion,
             modifier_versions: instance.modifierVersions,
-            context: instance.context
+            context: instance.context,
+            encounter_data: instance.encounter
           }))
         )
       ]
@@ -597,7 +609,7 @@ export class SpawnsService {
 
     const ids = instances.map((instance) => instance.id)
     const savedResult = await this.database.query<SpawnInstanceRow>(
-      'SELECT id, spawn_point_id, species_id, latitude, longitude, EXTRACT(EPOCH FROM spawned_at) * 1000 AS spawned_at, EXTRACT(EPOCH FROM expires_at) * 1000 AS expires_at, profile_version, pool_version, modifier_versions, context FROM spawn_instances WHERE id = ANY($1::text[]) AND expires_at > NOW() ORDER BY spawned_at, id',
+      'SELECT id, spawn_point_id, species_id, latitude, longitude, EXTRACT(EPOCH FROM spawned_at) * 1000 AS spawned_at, EXTRACT(EPOCH FROM expires_at) * 1000 AS expires_at, profile_version, pool_version, modifier_versions, context, encounter_data FROM spawn_instances WHERE id = ANY($1::text[]) AND expires_at > NOW() ORDER BY spawned_at, id',
       [ids]
     )
 
@@ -613,7 +625,8 @@ export class SpawnsService {
       profileVersion: row.profile_version,
       poolVersion: row.pool_version,
       modifierVersions: row.modifier_versions,
-      context: row.context
+      context: row.context,
+      encounter: row.encounter_data
     }))
   }
 }
@@ -631,4 +644,5 @@ type SpawnInstanceRow = {
   pool_version: number
   modifier_versions: Record<string, number>
   context: SpawnContext
+  encounter_data: GameplayEncounterData
 }
