@@ -11,7 +11,11 @@ export class AccessPointsService {
     private readonly players: PlayersService
   ) {}
 
-  async recordPlayerPresence(userId: string, latitude: number, longitude: number) {
+  async recordPlayerPresence(
+    userId: string,
+    latitude: number,
+    longitude: number
+  ) {
     const playerId = await this.players.resolvePlayerId(userId)
 
     await this.database.query(
