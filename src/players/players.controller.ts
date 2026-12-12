@@ -116,5 +116,4 @@ export class PlayersController {
       body.nickname
     )
   }
-
 }
