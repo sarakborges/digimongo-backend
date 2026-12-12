@@ -162,7 +162,17 @@ const speciesEntries: [string, GameplaySpecies][] = speciesDefinitions.map(
 export const GAMEPLAY_SPECIES: Record<string, GameplaySpecies> =
   Object.fromEntries(speciesEntries)
 
-export function selectGameplayAttacks(attackIds: string[]) {
+export type GameplayEncounterData = {
+  level: number
+  ivs: { attack: number; defense: number; stamina: number }
+  fastAttack: GameplayAttack
+  chargedAttack: GameplayAttack
+}
+
+export function selectGameplayAttacks(
+  attackIds: string[],
+  random: () => number = Math.random
+) {
   const available = attackIds.flatMap((id) => {
     const attack = GAMEPLAY_ATTACKS[id]
     return attack ? [attack] : []
@@ -175,8 +185,32 @@ export function selectGameplayAttacks(attackIds: string[]) {
   }
 
   return {
-    fastAttack: fastAttacks[Math.floor(Math.random() * fastAttacks.length)],
+    fastAttack: fastAttacks[Math.floor(random() * fastAttacks.length)],
     chargedAttack:
-      chargedAttacks[Math.floor(Math.random() * chargedAttacks.length)]
+      chargedAttacks[Math.floor(random() * chargedAttacks.length)]
+  }
+}
+
+export function createGameplayEncounterData(
+  speciesId: string,
+  random: () => number
+): GameplayEncounterData {
+  const species = GAMEPLAY_SPECIES[speciesId]
+
+  if (!species) {
+    throw new Error('A espécie não possui configuração de gameplay.')
+  }
+
+  const randomInteger = (maxExclusive: number) =>
+    Math.floor(random() * maxExclusive)
+
+  return {
+    level: 1 + randomInteger(59) / 2,
+    ivs: {
+      attack: randomInteger(16),
+      defense: randomInteger(16),
+      stamina: randomInteger(16)
+    },
+    ...selectGameplayAttacks(species.attackIds, random)
   }
 }
