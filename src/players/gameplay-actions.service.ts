@@ -1,6 +1,7 @@
 import {
   BadRequestException,
   ConflictException,
+  ForbiddenException,
   Injectable,
   NotFoundException,
   UnauthorizedException
@@ -8,6 +9,7 @@ import {
 import { randomInt, randomUUID } from 'node:crypto'
 import type { PoolClient } from 'pg'
 import { DatabaseService } from '../database/database.service.js'
+import { getDistanceInMeters } from '../location/distance-in-meters.helper.js'
 import { reverseGeocodeCity } from './reverse-geocode-city.helper.js'
 import {
   GAMEPLAY_SPECIES,
@@ -76,7 +78,7 @@ export class GameplayActionsService {
     return player
   }
 
-  async captureSpawn(userId: string, spawnId: string) {
+  async captureSpawn(userId: string, spawnId: string, noErrors: boolean) {
     if (!spawnId.trim()) {
       throw new BadRequestException('Spawn inválido.')
     }
@@ -140,6 +142,50 @@ export class GameplayActionsService {
         throw new NotFoundException('Este spawn não está mais disponível.')
       }
 
+      const sightingResult = await client.query<{ seen_at: Date | string }>(
+        `SELECT seen_at
+         FROM player_spawn_sightings
+         WHERE player_id = $1 AND spawn_id = $2
+         FOR SHARE`,
+        [player.id, spawnId]
+      )
+
+      if (!sightingResult.rows[0]) {
+        throw new NotFoundException(
+          'Este spawn não foi apresentado ao jogador.'
+        )
+      }
+
+      const presenceResult = await client.query<{
+        latitude: number
+        longitude: number
+      }>(
+        `SELECT latitude, longitude
+         FROM player_world_presence
+         WHERE player_id = $1
+           AND recorded_at >= NOW() - INTERVAL '45 seconds'
+         FOR SHARE`,
+        [player.id]
+      )
+      const presence = presenceResult.rows[0]
+
+      if (!presence) {
+        throw new ConflictException(
+          'A posição do jogador está desatualizada. Aguarde a atualização da localização.'
+        )
+      }
+
+      if (
+        getDistanceInMeters(presence, {
+          latitude: spawn.latitude,
+          longitude: spawn.longitude
+        }) > 80
+      ) {
+        throw new ForbiddenException(
+          'O Digimon está fora do alcance de captura.'
+        )
+      }
+
       const species = GAMEPLAY_SPECIES[spawn.species_id]
 
       if (!species) {
@@ -198,7 +244,8 @@ export class GameplayActionsService {
         species.attribute,
         species.patternDropChance,
         codeFragments,
-        new Date(capturedAt)
+        new Date(capturedAt),
+        noErrors
       )
       const spawnState = getSpawnState(currentState)
       const encounters = asRecord(spawnState.encounters)
@@ -264,14 +311,50 @@ export class GameplayActionsService {
           replayed: true
         }
       }
-      const pointResult = await client.query<{ id: string }>(
-        'SELECT id FROM access_points WHERE id = $1 AND available = TRUE',
+      const pointResult = await client.query<{
+        id: string
+        latitude: number
+        longitude: number
+      }>(
+        'SELECT id, latitude, longitude FROM access_points WHERE id = $1 AND available = TRUE',
         [accessPointId]
       )
 
-      if (!pointResult.rows[0]) {
+      const point = pointResult.rows[0]
+
+      if (!point) {
         throw new NotFoundException(
           'Access Point não encontrado ou indisponível.'
+        )
+      }
+
+      const presenceResult = await client.query<{
+        latitude: number
+        longitude: number
+      }>(
+        `SELECT latitude, longitude
+         FROM player_world_presence
+         WHERE player_id = $1
+           AND recorded_at >= NOW() - INTERVAL '45 seconds'
+         FOR SHARE`,
+        [player.id]
+      )
+      const presence = presenceResult.rows[0]
+
+      if (!presence) {
+        throw new ConflictException(
+          'A posição do jogador está desatualizada. Aguarde a atualização da localização.'
+        )
+      }
+
+      if (
+        getDistanceInMeters(presence, {
+          latitude: point.latitude,
+          longitude: point.longitude
+        }) > 80
+      ) {
+        throw new ForbiddenException(
+          'O Access Point está fora do alcance de coleta.'
         )
       }
 
