@@ -8,6 +8,7 @@ import { PlayersService } from './players.service.js'
 @Module({
   imports: [AuthModule],
   controllers: [PlayersController],
-  providers: [PlayersService, GameplayActionsService, PlayerTokenGuard]
+  providers: [PlayersService, GameplayActionsService, PlayerTokenGuard],
+  exports: [PlayersService, PlayerTokenGuard]
 })
 export class PlayersModule {}
