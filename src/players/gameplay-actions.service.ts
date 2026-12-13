@@ -380,7 +380,9 @@ export class GameplayActionsService {
         const collectedAt = new Date(lastInteraction.collected_at).getTime()
 
         if (nowMs - collectedAt < cooldownMs) {
-          throw new ConflictException('Este Access Point ainda está em cooldown.')
+          throw new ConflictException(
+            'Este Access Point ainda está em cooldown.'
+          )
         }
       }
 
