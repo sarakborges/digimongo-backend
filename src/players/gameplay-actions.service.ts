@@ -369,9 +369,7 @@ export class GameplayActionsService {
 
       const now = new Date()
       const nowMs = now.getTime()
-      const existing = await client.query<{
-        collected_at: Date | string
-      }>(
+      const existing = await client.query<{ collected_at: Date | string }>(
         'SELECT collected_at FROM player_access_point_interactions WHERE player_id = $1 AND access_point_id = $2 ORDER BY collected_at DESC LIMIT 1',
         [player.id, accessPointId]
       )
