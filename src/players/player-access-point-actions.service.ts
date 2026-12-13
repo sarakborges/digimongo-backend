@@ -9,7 +9,10 @@ import { DatabaseService } from '../database/database.service.js'
 import { getDistanceInMeters } from '../location/distance-in-meters.helper.js'
 import { WORLD_INTERACTION_RADIUS_METERS } from '../location/world-interaction.constants.js'
 import { createAccessPointProfile } from './gameplay-progression.helper.js'
-import { asRecord } from './player-gameplay.helper.js'
+import {
+  asRecord,
+  validateGameplayActionIdempotencyKey
+} from './player-gameplay.helper.js'
 import { PlayerGameplayRepository } from './player-gameplay.repository.js'
 
 @Injectable()
@@ -28,9 +31,7 @@ export class PlayerAccessPointActionsService {
       throw new BadRequestException('Access Point inválido.')
     }
 
-    if (!/^[a-zA-Z0-9._:-]{1,128}$/.test(idempotencyKey ?? '')) {
-      throw new BadRequestException('Chave de idempotência inválida.')
-    }
+    const key = validateGameplayActionIdempotencyKey(idempotencyKey)
 
     return this.database.transaction(async (client) => {
       const player = await this.repository.lockPlayer(userId, client)
@@ -39,7 +40,7 @@ export class PlayerAccessPointActionsService {
         result: Record<string, unknown>
       }>(
         'SELECT access_point_id, result FROM player_access_point_interactions WHERE player_id = $1 AND idempotency_key = $2',
-        [player.id, idempotencyKey]
+        [player.id, key]
       )
 
       if (previousRequest.rows[0]) {
@@ -159,7 +160,7 @@ export class PlayerAccessPointActionsService {
         `INSERT INTO player_access_point_interactions
            (player_id, idempotency_key, access_point_id, collected_at, result)
          VALUES ($1, $2, $3, $4, $5::jsonb)`,
-        [player.id, idempotencyKey, accessPointId, now, JSON.stringify(result)]
+        [player.id, key, accessPointId, now, JSON.stringify(result)]
       )
 
       return { ...result, state: updated.rows[0].state, replayed: false }
