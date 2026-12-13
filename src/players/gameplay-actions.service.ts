@@ -371,9 +371,8 @@ export class GameplayActionsService {
       const nowMs = now.getTime()
       const existing = await client.query<{
         collected_at: Date | string
-        result: Record<string, unknown>
       }>(
-        'SELECT collected_at, result FROM player_access_point_interactions WHERE player_id = $1 AND access_point_id = $2 ORDER BY collected_at DESC LIMIT 1',
+        'SELECT collected_at FROM player_access_point_interactions WHERE player_id = $1 AND access_point_id = $2 ORDER BY collected_at DESC LIMIT 1',
         [player.id, accessPointId]
       )
       const lastInteraction = existing.rows[0]
@@ -383,24 +382,7 @@ export class GameplayActionsService {
         const collectedAt = new Date(lastInteraction.collected_at).getTime()
 
         if (nowMs - collectedAt < cooldownMs) {
-          await client.query(
-            `INSERT INTO player_access_point_interactions
-               (player_id, idempotency_key, access_point_id, collected_at, result)
-             VALUES ($1, $2, $3, $4, $5::jsonb)`,
-            [
-              player.id,
-              idempotencyKey,
-              accessPointId,
-              lastInteraction.collected_at,
-              JSON.stringify(lastInteraction.result)
-            ]
-          )
-
-          return {
-            ...lastInteraction.result,
-            state: player.state,
-            replayed: true
-          }
+          throw new ConflictException('Este Access Point ainda está em cooldown.')
         }
       }
 
