@@ -4,9 +4,9 @@ import {
   IsArray,
   IsIn,
   IsObject,
-  IsOptional,
   IsString,
   Length,
+  ValidateIf,
   ValidateNested
 } from 'class-validator'
 
@@ -19,20 +19,20 @@ export class DigimonCollectionSortDto {
 }
 
 export class PlayerProfilePreferencesDto {
-  @IsOptional()
+  @ValidateIf((_object, value) => value !== undefined)
   @Transform(({ value }) => (typeof value === 'string' ? value.trim() : value))
   @IsString()
   @Length(1, 24)
   name?: string
 
-  @IsOptional()
+  @ValidateIf((_object, value) => value !== undefined)
   @IsArray()
   @ArrayUnique()
   @IsString({ each: true })
   @IsIn(['poi', 'dungeon', 'research', 'quests'], { each: true })
   seenPages?: string[]
 
-  @IsOptional()
+  @ValidateIf((_object, value) => value !== undefined)
   @IsObject()
   @ValidateNested()
   @Type(() => DigimonCollectionSortDto)
@@ -40,7 +40,7 @@ export class PlayerProfilePreferencesDto {
 }
 
 export class PlayerStateDto {
-  @IsOptional()
+  @ValidateIf((_object, value) => value !== undefined)
   @IsObject()
   @ValidateNested()
   @Type(() => PlayerProfilePreferencesDto)
