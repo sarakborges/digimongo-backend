@@ -10,7 +10,13 @@ export class PlayersService {
   constructor(private readonly database: DatabaseService) {}
 
   async resolvePlayerId(userId: string): Promise<string> {
-    return this.ensurePlayer(userId)
+    const result = await this.database.query<PlayerIdRow>(
+      'SELECT id FROM players WHERE auth_user_id = $1',
+      [userId]
+    )
+    const playerId = result.rows[0]?.id
+
+    return playerId ?? this.ensurePlayer(userId)
   }
 
   private async ensurePlayer(userId: string): Promise<string> {
