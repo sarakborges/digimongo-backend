@@ -1,5 +1,16 @@
-import { BadRequestException, Injectable } from '@nestjs/common'
+import {
+  BadRequestException,
+  ConflictException,
+  Injectable,
+  NotFoundException
+} from '@nestjs/common'
 import { DatabaseService } from '../database/database.service.js'
+import {
+  createGameplayEncounterData,
+  type GameplayEncounterData
+} from '../players/gameplay-catalog.js'
+import { PlayersService } from '../players/players.service.js'
+import { getDistanceInMeters } from '../location/distance-in-meters.helper.js'
 
 type SpawnContext = {
   habitatId?: string
@@ -86,6 +97,13 @@ type SpawnInstance = {
   poolVersion: number
   modifierVersions: Record<string, number>
   context: SpawnContext
+  encounter: GameplayEncounterData
+}
+
+function asRecord(value: unknown): Record<string, unknown> {
+  return typeof value === 'object' && value !== null && !Array.isArray(value)
+    ? (value as Record<string, unknown>)
+    : {}
 }
 
 const NEST_MIGRATION_INTERVAL_MS = 14 * 24 * 60 * 60 * 1000
@@ -208,29 +226,6 @@ function geometryContainsPoint(
   }
 
   return false
-}
-
-function distanceInMeters(
-  first: Pick<SpawnPointRow, 'latitude' | 'longitude'>,
-  second: { latitude: number; longitude: number }
-): number {
-  const earthRadiusMeters = 6371008.8
-  const toRadians = (degrees: number) => (degrees * Math.PI) / 180
-  const latitudeDelta = toRadians(second.latitude - first.latitude)
-  const longitudeDelta = toRadians(second.longitude - first.longitude)
-  const firstLatitude = toRadians(first.latitude)
-  const secondLatitude = toRadians(second.latitude)
-  const haversine =
-    Math.sin(latitudeDelta / 2) ** 2 +
-    Math.cos(firstLatitude) *
-      Math.cos(secondLatitude) *
-      Math.sin(longitudeDelta / 2) ** 2
-
-  return (
-    earthRadiusMeters *
-    2 *
-    Math.atan2(Math.sqrt(haversine), Math.sqrt(1 - haversine))
-  )
 }
 
 function matchesModifier(
@@ -450,9 +445,95 @@ function resolveSpecies(
 
 @Injectable()
 export class SpawnsService {
-  constructor(private readonly database: DatabaseService) {}
+  constructor(
+    private readonly database: DatabaseService,
+    private readonly players: PlayersService
+  ) {}
+
+  async dismiss(userId: string, spawnId: string) {
+    const normalizedSpawnId = spawnId.trim()
+
+    if (!normalizedSpawnId) {
+      throw new BadRequestException('Spawn inválido.')
+    }
+
+    const playerId = await this.players.resolvePlayerId(userId)
+
+    return this.database.transaction(async (client) => {
+      const playerResult = await client.query<{
+        state: Record<string, unknown>
+      }>('SELECT state FROM players WHERE id = $1 FOR UPDATE', [playerId])
+      const player = playerResult.rows[0]
+
+      if (!player) {
+        throw new NotFoundException('Jogador não encontrado.')
+      }
+
+      const sightingResult = await client.query<{ spawn_id: string }>(
+        `SELECT spawn_id
+         FROM player_spawn_sightings
+         WHERE player_id = $1 AND spawn_id = $2
+         FOR SHARE`,
+        [playerId, normalizedSpawnId]
+      )
+
+      if (!sightingResult.rows[0]) {
+        throw new NotFoundException(
+          'Este spawn não foi apresentado ao jogador.'
+        )
+      }
+
+      const spawnResult = await client.query<{
+        expires_at: Date | string
+      }>(
+        'SELECT expires_at FROM spawn_instances WHERE id = $1 AND expires_at > NOW() FOR SHARE',
+        [normalizedSpawnId]
+      )
+      const spawn = spawnResult.rows[0]
+
+      if (!spawn) {
+        throw new NotFoundException('Este spawn não está mais disponível.')
+      }
+
+      const expiresAt = new Date(spawn.expires_at).getTime()
+      const currentState = asRecord(player.state)
+      const currentSpawnState = asRecord(currentState.spawnState)
+      const encounters = asRecord(currentSpawnState.encounters)
+      const dismissed = asRecord(currentSpawnState.dismissed)
+
+      if (Number(dismissed[normalizedSpawnId]) === expiresAt) {
+        return {
+          dismissed: true,
+          spawnId: normalizedSpawnId,
+          expiresAt,
+          state: player.state,
+          replayed: true
+        }
+      }
+
+      delete encounters[normalizedSpawnId]
+      dismissed[normalizedSpawnId] = expiresAt
+      const nextState = {
+        ...currentState,
+        spawnState: { ...currentSpawnState, encounters, dismissed }
+      }
+      const updated = await client.query<{ state: Record<string, unknown> }>(
+        'UPDATE players SET state = $2::jsonb, updated_at = NOW() WHERE id = $1 RETURNING state',
+        [playerId, JSON.stringify(nextState)]
+      )
+
+      return {
+        dismissed: true,
+        spawnId: normalizedSpawnId,
+        expiresAt,
+        state: updated.rows[0].state,
+        replayed: false
+      }
+    })
+  }
 
   async findNearby(
+    userId: string,
     latitude: number,
     longitude: number,
     radiusMeters: number
@@ -507,6 +588,24 @@ export class SpawnsService {
     await this.database.query(
       'DELETE FROM spawn_instances WHERE expires_at <= NOW()'
     )
+    const playerId = await this.players.resolvePlayerId(userId)
+    const playerStateResult = await this.database.query<{
+      state: Record<string, unknown>
+    }>('SELECT state FROM players WHERE id = $1', [playerId])
+    const playerState = asRecord(playerStateResult.rows[0]?.state)
+    const spawnState = asRecord(playerState.spawnState)
+    const dismissedSpawns = asRecord(spawnState.dismissed)
+
+    await this.database.query(
+      `INSERT INTO player_world_presence (player_id, latitude, longitude, recorded_at)
+       VALUES ($1, $2, $3, NOW())
+       ON CONFLICT (player_id)
+       DO UPDATE SET
+         latitude = EXCLUDED.latitude,
+         longitude = EXCLUDED.longitude,
+         recorded_at = NOW()`,
+      [playerId, latitude, longitude]
+    )
     const profiles = new Map(
       profileResult.rows.map((profile) => [profile.id, profile])
     )
@@ -525,7 +624,7 @@ export class SpawnsService {
     const instances: SpawnInstance[] = []
 
     for (const point of pointResult.rows) {
-      if (distanceInMeters(point, { latitude, longitude }) > radiusMeters) {
+      if (getDistanceInMeters(point, { latitude, longitude }) > radiusMeters) {
         continue
       }
 
@@ -556,8 +655,12 @@ export class SpawnsService {
         result.applicable.map((modifier) => [modifier.id, modifier.version])
       )
 
+      const id = `${encodeURIComponent(point.id)}:${cycle.startsAt}`
+
+      if (Number(dismissedSpawns[id]) > now) continue
+
       instances.push({
-        id: `${encodeURIComponent(point.id)}:${cycle.startsAt}`,
+        id,
         spawnPointId: point.id,
         speciesId: result.speciesId,
         latitude: point.latitude,
@@ -568,14 +671,18 @@ export class SpawnsService {
         profileVersion: profile.version,
         poolVersion: pool.version,
         modifierVersions,
-        context
+        context,
+        encounter: createGameplayEncounterData(
+          result.speciesId,
+          createSeededRandom(`digimon-encounter:${id}`)
+        )
       })
     }
 
     if (!instances.length) return []
 
     await this.database.query(
-      'INSERT INTO spawn_instances (id, spawn_point_id, species_id, latitude, longitude, spawned_at, expires_at, profile_version, pool_version, modifier_versions, context) SELECT item.id, item.spawn_point_id, item.species_id, item.latitude, item.longitude, to_timestamp(item.spawned_at / 1000.0), to_timestamp(item.expires_at / 1000.0), item.profile_version, item.pool_version, item.modifier_versions, item.context FROM jsonb_to_recordset($1::jsonb) AS item(id text, spawn_point_id text, species_id text, latitude double precision, longitude double precision, spawned_at double precision, expires_at double precision, profile_version integer, pool_version integer, modifier_versions jsonb, context jsonb) ON CONFLICT (id) DO NOTHING',
+      "INSERT INTO spawn_instances (id, spawn_point_id, species_id, latitude, longitude, spawned_at, expires_at, profile_version, pool_version, modifier_versions, context, encounter_data) SELECT item.id, item.spawn_point_id, item.species_id, item.latitude, item.longitude, to_timestamp(item.spawned_at / 1000.0), to_timestamp(item.expires_at / 1000.0), item.profile_version, item.pool_version, item.modifier_versions, item.context, item.encounter_data FROM jsonb_to_recordset($1::jsonb) AS item(id text, spawn_point_id text, species_id text, latitude double precision, longitude double precision, spawned_at double precision, expires_at double precision, profile_version integer, pool_version integer, modifier_versions jsonb, context jsonb, encounter_data jsonb) ON CONFLICT (id) DO UPDATE SET encounter_data = EXCLUDED.encounter_data WHERE spawn_instances.encounter_data = '{}'::jsonb",
       [
         JSON.stringify(
           instances.map((instance) => ({
@@ -589,7 +696,8 @@ export class SpawnsService {
             profile_version: instance.profileVersion,
             pool_version: instance.poolVersion,
             modifier_versions: instance.modifierVersions,
-            context: instance.context
+            context: instance.context,
+            encounter_data: instance.encounter
           }))
         )
       ]
@@ -597,9 +705,23 @@ export class SpawnsService {
 
     const ids = instances.map((instance) => instance.id)
     const savedResult = await this.database.query<SpawnInstanceRow>(
-      'SELECT id, spawn_point_id, species_id, latitude, longitude, EXTRACT(EPOCH FROM spawned_at) * 1000 AS spawned_at, EXTRACT(EPOCH FROM expires_at) * 1000 AS expires_at, profile_version, pool_version, modifier_versions, context FROM spawn_instances WHERE id = ANY($1::text[]) AND expires_at > NOW() ORDER BY spawned_at, id',
+      'SELECT id, spawn_point_id, species_id, latitude, longitude, EXTRACT(EPOCH FROM spawned_at) * 1000 AS spawned_at, EXTRACT(EPOCH FROM expires_at) * 1000 AS expires_at, profile_version, pool_version, modifier_versions, context, encounter_data FROM spawn_instances WHERE id = ANY($1::text[]) AND expires_at > NOW() ORDER BY spawned_at, id',
       [ids]
     )
+
+    if (savedResult.rows.length > 0) {
+      await this.database.query(
+        `INSERT INTO player_spawn_sightings (player_id, spawn_id, seen_at)
+         SELECT $1, item.spawn_id, NOW()
+         FROM jsonb_to_recordset($2::jsonb) AS item(spawn_id text)
+         ON CONFLICT (player_id, spawn_id)
+         DO UPDATE SET seen_at = NOW()`,
+        [
+          playerId,
+          JSON.stringify(savedResult.rows.map((row) => ({ spawn_id: row.id })))
+        ]
+      )
+    }
 
     return savedResult.rows.map((row) => ({
       id: row.id,
@@ -613,7 +735,8 @@ export class SpawnsService {
       profileVersion: row.profile_version,
       poolVersion: row.pool_version,
       modifierVersions: row.modifier_versions,
-      context: row.context
+      context: row.context,
+      encounter: row.encounter_data
     }))
   }
 }
@@ -631,4 +754,5 @@ type SpawnInstanceRow = {
   pool_version: number
   modifier_versions: Record<string, number>
   context: SpawnContext
+  encounter_data: GameplayEncounterData
 }

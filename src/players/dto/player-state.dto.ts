@@ -1,19 +1,48 @@
-import { IsArray, IsObject, IsOptional } from 'class-validator'
+import { Transform, Type } from 'class-transformer'
+import {
+  ArrayUnique,
+  IsArray,
+  IsIn,
+  IsObject,
+  IsString,
+  Length,
+  ValidateIf,
+  ValidateNested
+} from 'class-validator'
+
+export class DigimonCollectionSortDto {
+  @IsIn(['recent', 'name', 'cp'])
+  method!: string
+
+  @IsIn(['ascending', 'descending'])
+  direction!: string
+}
+
+export class PlayerProfilePreferencesDto {
+  @ValidateIf((_object, value) => value !== undefined)
+  @Transform(({ value }) => (typeof value === 'string' ? value.trim() : value))
+  @IsString()
+  @Length(1, 24)
+  name?: string
+
+  @ValidateIf((_object, value) => value !== undefined)
+  @IsArray()
+  @ArrayUnique()
+  @IsString({ each: true })
+  @IsIn(['poi', 'dungeon', 'research', 'quests'], { each: true })
+  seenPages?: string[]
+
+  @ValidateIf((_object, value) => value !== undefined)
+  @IsObject()
+  @ValidateNested()
+  @Type(() => DigimonCollectionSortDto)
+  digimonCollectionSort?: DigimonCollectionSortDto
+}
 
 export class PlayerStateDto {
-  @IsOptional()
+  @ValidateIf((_object, value) => value !== undefined)
   @IsObject()
-  profile?: Record<string, unknown>
-
-  @IsOptional()
-  @IsArray()
-  collection?: unknown[]
-
-  @IsOptional()
-  @IsArray()
-  digitamas?: unknown[]
-
-  @IsOptional()
-  @IsObject()
-  spawnState?: Record<string, unknown>
+  @ValidateNested()
+  @Type(() => PlayerProfilePreferencesDto)
+  profile?: PlayerProfilePreferencesDto
 }

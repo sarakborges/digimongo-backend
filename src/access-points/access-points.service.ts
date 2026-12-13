@@ -1,11 +1,36 @@
 import { BadRequestException, Injectable } from '@nestjs/common'
 import { DatabaseService } from '../database/database.service.js'
+import { PlayersService } from '../players/players.service.js'
 import { AccessPointRow } from './access-point-row.type.js'
 import { toGeoJsonFeature } from './access-point.mapper.js'
 
 @Injectable()
 export class AccessPointsService {
-  constructor(private readonly database: DatabaseService) {}
+  constructor(
+    private readonly database: DatabaseService,
+    private readonly players: PlayersService
+  ) {}
+
+  async recordPlayerPresence(
+    userId: string,
+    latitude: number,
+    longitude: number
+  ) {
+    const playerId = await this.players.resolvePlayerId(userId)
+
+    await this.database.query(
+      `INSERT INTO player_world_presence (player_id, latitude, longitude, recorded_at)
+       VALUES ($1, $2, $3, NOW())
+       ON CONFLICT (player_id)
+       DO UPDATE SET
+         latitude = EXCLUDED.latitude,
+         longitude = EXCLUDED.longitude,
+         recorded_at = NOW()`,
+      [playerId, latitude, longitude]
+    )
+
+    return { recordedAt: Date.now() }
+  }
 
   getDatabaseVersion() {
     return this.database.getDatabaseVersion()
