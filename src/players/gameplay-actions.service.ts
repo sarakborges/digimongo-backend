@@ -1,7 +1,13 @@
 import { Injectable } from '@nestjs/common'
-import { PlayerAccessPointActionsService } from './player-access-point-actions.service.js'
-import { PlayerCaptureActionsService } from './player-capture-actions.service.js'
-import { PlayerDigimonActionsService } from './player-digimon-actions.service.js'
+import {
+  PlayerAccessPointActionsService
+} from './player-access-point-actions.service.js'
+import {
+  PlayerCaptureActionsService
+} from './player-capture-actions.service.js'
+import {
+  PlayerDigimonActionsService
+} from './player-digimon-actions.service.js'
 
 @Injectable()
 export class GameplayActionsService {
