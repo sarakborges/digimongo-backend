@@ -98,21 +98,38 @@ export class GameplayActionsService {
       const spawnPreview = await this.database.query<{
         latitude: number
         longitude: number
+        player_latitude: number
+        player_longitude: number
       }>(
-        `SELECT latitude, longitude
-         FROM spawn_instances
-         WHERE id = $1 AND expires_at > NOW()`,
-        [spawnId]
+        `SELECT spawn.latitude, spawn.longitude,
+                presence.latitude AS player_latitude,
+                presence.longitude AS player_longitude
+         FROM spawn_instances AS spawn
+         INNER JOIN players ON players.auth_user_id = $1
+         INNER JOIN player_spawn_sightings AS sightings
+           ON sightings.player_id = players.id AND sightings.spawn_id = spawn.id
+         INNER JOIN player_world_presence AS presence
+           ON presence.player_id = players.id
+          AND presence.recorded_at >= NOW() - INTERVAL '45 seconds'
+         WHERE spawn.id = $2 AND spawn.expires_at > NOW()`,
+        [userId, spawnId]
       )
       const preview = spawnPreview.rows[0]
 
-      if (!preview) {
-        throw new NotFoundException('Este spawn não está mais disponível.')
+      if (
+        preview &&
+        getDistanceInMeters(
+          {
+            latitude: preview.player_latitude,
+            longitude: preview.player_longitude
+          },
+          { latitude: preview.latitude, longitude: preview.longitude }
+        ) <= WORLD_INTERACTION_RADIUS_METERS
+      ) {
+        city =
+          (await reverseGeocodeCity(preview.latitude, preview.longitude)) ??
+          undefined
       }
-
-      city =
-        (await reverseGeocodeCity(preview.latitude, preview.longitude)) ??
-        undefined
     }
 
     return this.database.transaction(async (client) => {
