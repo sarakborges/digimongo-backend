@@ -22,6 +22,15 @@ import {
 } from './player-gameplay.helper.js'
 import { PlayerGameplayRepository } from './player-gameplay.repository.js'
 
+type SpawnRow = {
+  id: string
+  species_id: string
+  latitude: number
+  longitude: number
+  expires_at: Date | string
+  encounter_data: GameplayEncounterData
+}
+
 @Injectable()
 export class PlayerCaptureActionsService {
   constructor(
