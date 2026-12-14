@@ -3,6 +3,8 @@ import {
   Controller,
   Get,
   Headers,
+  Param,
+  ParseUUIDPipe,
   Patch,
   Post,
   Req,
@@ -16,9 +18,11 @@ import {
 } from '@nestjs/swagger'
 import { CaptureSpawnDto } from './dto/capture-spawn.dto.js'
 import { CollectAccessPointDto } from './dto/collect-access-point.dto.js'
+import { CreateFriendRequestDto } from './dto/create-friend-request.dto.js'
 import { DigimonActionDto, RenameDigimonDto } from './dto/player-actions.dto.js'
 import { PlayerStateDto } from './dto/player-state.dto.js'
 import { GameplayActionsService } from './gameplay-actions.service.js'
+import { PlayerFriendsService } from './player-friends.service.js'
 import { PlayerTokenGuard } from './player-token.guard.js'
 import { PlayersService } from './players.service.js'
 
@@ -31,7 +35,8 @@ type PlayerRequest = { userId: string }
 export class PlayersController {
   constructor(
     private readonly players: PlayersService,
-    private readonly gameplay: GameplayActionsService
+    private readonly gameplay: GameplayActionsService,
+    private readonly friends: PlayerFriendsService
   ) {}
 
   @Get('state')
@@ -46,6 +51,45 @@ export class PlayersController {
   })
   updateState(@Req() request: PlayerRequest, @Body() patch: PlayerStateDto) {
     return this.players.updateState(request.userId, patch)
+  }
+
+  @Get('friends')
+  @ApiOperation({ summary: 'Carrega amigos e solicitações do jogador' })
+  getFriends(@Req() request: PlayerRequest) {
+    return this.friends.getFriends(request.userId)
+  }
+
+  @Post('friends/requests')
+  @ApiOperation({ summary: 'Envia uma solicitação por Friend Code' })
+  sendFriendRequest(
+    @Req() request: PlayerRequest,
+    @Body() body: CreateFriendRequestDto
+  ) {
+    return this.friends.sendRequest(request.userId, body.friendCode)
+  }
+
+  @Post('friends/requests/:requestId/accept')
+  acceptFriendRequest(
+    @Req() request: PlayerRequest,
+    @Param('requestId', new ParseUUIDPipe()) requestId: string
+  ) {
+    return this.friends.acceptRequest(request.userId, requestId)
+  }
+
+  @Post('friends/requests/:requestId/reject')
+  rejectFriendRequest(
+    @Req() request: PlayerRequest,
+    @Param('requestId', new ParseUUIDPipe()) requestId: string
+  ) {
+    return this.friends.rejectRequest(request.userId, requestId)
+  }
+
+  @Post('friends/requests/:requestId/cancel')
+  cancelFriendRequest(
+    @Req() request: PlayerRequest,
+    @Param('requestId', new ParseUUIDPipe()) requestId: string
+  ) {
+    return this.friends.cancelRequest(request.userId, requestId)
   }
 
   @Post('captures')

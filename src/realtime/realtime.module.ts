@@ -7,6 +7,7 @@ import { WorldRealtimeGateway } from './world-realtime.gateway.js'
 
 @Module({
   imports: [AccessPointsModule, AuthModule, SpawnsModule],
-  providers: [WorldRealtimeGateway]
+  providers: [WorldRealtimeGateway],
+  exports: [WorldRealtimeGateway]
 })
 export class RealtimeModule {}
