@@ -5,12 +5,8 @@ import {
 } from '@nestjs/common'
 import type { PoolClient } from 'pg'
 import { DatabaseService } from '../database/database.service.js'
-import itemCategories from '../catalogs/items/item-categories.json' with {
-  type: 'json'
-}
-import itemCatalog from '../catalogs/items/items.json' with {
-  type: 'json'
-}
+import itemCategories from '../catalogs/items/item-categories.json' with { type: 'json' }
+import itemCatalog from '../catalogs/items/items.json' with { type: 'json' }
 import { PlayersService } from './players.service.js'
 
 type ItemCategory = {
@@ -63,15 +59,12 @@ export class PlayerItemsService {
     const categories = ITEM_CATEGORIES.filter(
       (category) => category.enabled !== false
     )
-      .sort(
-        (first, second) => (first.sortOrder ?? 0) - (second.sortOrder ?? 0)
-      )
+      .sort((first, second) => (first.sortOrder ?? 0) - (second.sortOrder ?? 0))
       .map((category) => ({
         id: category.id,
         name: category.name,
         items: ITEM_CATALOG.filter(
-          (item) =>
-            item.enabled !== false && item.categoryId === category.id
+          (item) => item.enabled !== false && item.categoryId === category.id
         )
           .sort(
             (first, second) => (first.sortOrder ?? 0) - (second.sortOrder ?? 0)
