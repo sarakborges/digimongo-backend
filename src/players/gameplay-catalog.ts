@@ -136,7 +136,12 @@ const speciesDefinitions: SpeciesDefinition[] = [
   ['yarmon', 'Yarmon', null, ['paint-splash', 'rolling-black']],
   ['shaomon', 'Shaomon', null, ['charge', 'tummo']],
   ['tsumemon', 'Tsumemon', null, ['kamitsuki', 'nail-scratch']],
-  ['puchimeramon', 'Puchimeramon', 'Nightmare Soldiers', ['charge', 'chisana-kaendan']],
+  [
+    'puchimeramon',
+    'Puchimeramon',
+    'Nightmare Soldiers',
+    ['charge', 'chisana-kaendan']
+  ],
   ['pagumon', 'Pagumon', null, ['awa', 'doku-no-awa']],
   ['munmon', 'Munmon', null, ['awa', 'moonlight-bubble']],
   ['kyokyomon', 'Kyokyomon', null, ['tackle-fast', 'metal-straw']],
@@ -144,7 +149,12 @@ const speciesDefinitions: SpeciesDefinition[] = [
   ['furafimon', 'Furafimon', null, ['tackle-fast', 'birdy-head']],
   ['chicchimon', 'Chicchimon', null, ['san-no-awa-fast', 'petit-holy-flare']],
   ['chappumon', 'Chappumon', null, ['awa', 'foam-shower']],
-  ['kapurimon', 'Kapurimon', ['Metal Empire', 'Nightmare Soldiers'], ['charge', 'howling-hertz']],
+  [
+    'kapurimon',
+    'Kapurimon',
+    ['Metal Empire', 'Nightmare Soldiers'],
+    ['charge', 'howling-hertz']
+  ],
   ['baumon', 'Baumon', null, ['kamitsuki', 'puppy-spark']],
   ['bosamon', 'Bosamon', null, ['tackle-fast', 'mikkomi']],
   ['bibimon', 'Bibimon', null, ['charge', 'minimal-flash']],
