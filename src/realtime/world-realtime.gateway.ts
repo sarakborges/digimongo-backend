@@ -80,6 +80,7 @@ function messageText(data: RawData): string {
 export class WorldRealtimeGateway {
   private readonly logger = new Logger(WorldRealtimeGateway.name)
   private readonly sessions = new WeakMap<WebSocket, ClientSession>()
+  private readonly clientsByUserId = new Map<string, Set<WebSocket>>()
 
   constructor(
     private readonly auth: AuthService,
@@ -106,6 +107,7 @@ export class WorldRealtimeGateway {
     }
 
     this.sessions.set(client, session)
+    client.on('close', () => this.handleDisconnect(client))
     client.on('message', (data: RawData) => {
       void this.handleMessage(client, data)
     })
@@ -118,7 +120,20 @@ export class WorldRealtimeGateway {
       clearTimeout(session.authenticationTimeout)
     }
 
+    if (session?.userId) {
+      const clients = this.clientsByUserId.get(session.userId)
+      clients?.delete(client)
+      if (clients?.size === 0) this.clientsByUserId.delete(session.userId)
+    }
+
     this.sessions.delete(client)
+  }
+
+  sendToUser(userId: string, payload: Record<string, unknown>) {
+    const clients = this.clientsByUserId.get(userId)
+    if (!clients) return
+
+    clients.forEach((client) => this.send(client, payload))
   }
 
   private async handleMessage(client: WebSocket, data: RawData) {
@@ -156,6 +171,10 @@ export class WorldRealtimeGateway {
         if (client.readyState !== WebSocket.OPEN) return
 
         session.userId = user.id
+        const clients =
+          this.clientsByUserId.get(user.id) ?? new Set<WebSocket>()
+        clients.add(client)
+        this.clientsByUserId.set(user.id, clients)
 
         if (session.authenticationTimeout) {
           clearTimeout(session.authenticationTimeout)
