@@ -12,6 +12,8 @@ import { SpawnsService } from '../spawns/spawns.service.js'
 
 const AUTHENTICATION_TIMEOUT_MS = 10000
 const PRESENCE_REFRESH_INTERVAL_MS = 15000
+const PRESENCE_REFRESH_MIN_INTERVAL_MS = 5000
+const PRESENCE_REFRESH_MOVEMENT_METERS = 40
 const SPAWN_REFRESH_MIN_INTERVAL_MS = 10000
 const SPAWN_REFRESH_MAX_AGE_MS = 60000
 const SPAWN_REFRESH_MOVEMENT_METERS = 600
@@ -237,8 +239,15 @@ export class WorldRealtimeGateway {
       }
 
       const timeSinceLastPresence = now - session.lastPresenceAt
+      const distanceFromLastPresence = session.lastPresencePosition
+        ? getDistanceInMeters(session.lastPresencePosition, position)
+        : Number.POSITIVE_INFINITY
+      const shouldRefreshPresence =
+        timeSinceLastPresence >= PRESENCE_REFRESH_INTERVAL_MS ||
+        (timeSinceLastPresence >= PRESENCE_REFRESH_MIN_INTERVAL_MS &&
+          distanceFromLastPresence >= PRESENCE_REFRESH_MOVEMENT_METERS)
 
-      if (timeSinceLastPresence >= PRESENCE_REFRESH_INTERVAL_MS) {
+      if (shouldRefreshPresence) {
         await this.accessPoints.recordPlayerPresence(
           userId,
           position.latitude,
