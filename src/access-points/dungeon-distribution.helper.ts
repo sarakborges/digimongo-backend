@@ -28,7 +28,11 @@ function hash32(value: string): number {
   return hash >>> 0
 }
 
-function compareByStableHash(seed: string, first: DungeonCandidate, second: DungeonCandidate) {
+function compareByStableHash(
+  seed: string,
+  first: DungeonCandidate,
+  second: DungeonCandidate
+) {
   const firstHash = hash32(seed + ':' + first.id)
   const secondHash = hash32(seed + ':' + second.id)
 
@@ -59,7 +63,9 @@ function toDungeonCandidate(row: AccessPointRow): DungeonCandidate {
   }
 }
 
-function selectDungeonPois(pois: readonly DungeonCandidate[]): DungeonCandidate[] {
+function selectDungeonPois(
+  pois: readonly DungeonCandidate[]
+): DungeonCandidate[] {
   const representativesByPoiCell = new Map<string, DungeonCandidate>()
 
   for (const poi of pois) {
@@ -97,8 +103,11 @@ function selectDungeonPois(pois: readonly DungeonCandidate[]): DungeonCandidate[
   )
 }
 
-export function createDungeonFeatureCollection(rows: readonly AccessPointRow[]) {
-  const features = selectDungeonPois(rows.map(toDungeonCandidate)).map((poi) => {
+export function createDungeonFeatureCollection(
+  rows: readonly AccessPointRow[]
+) {
+  const features = selectDungeonPois(rows.map(toDungeonCandidate)).map(
+    (poi) => {
     const dungeonId = 'dungeon:' + poi.id
 
     return {
@@ -120,7 +129,7 @@ export function createDungeonFeatureCollection(rows: readonly AccessPointRow[]) 
         coordinates: [poi.longitude, poi.latitude]
       }
     }
-  })
+  )
 
   return {
     type: 'FeatureCollection' as const,

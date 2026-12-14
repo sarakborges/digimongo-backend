@@ -31,7 +31,9 @@ type ClientSession = {
   lastSpawnPosition: Coordinates | null
   lastAccessPointCellSignature: string | null
   lastDungeonCellSignature: string | null
-  worldMapSnapshot: Awaited<ReturnType<AccessPointsService['findWorldMapSnapshot']>> | null
+  worldMapSnapshot:
+    | Awaited<ReturnType<AccessPointsService['findWorldMapSnapshot']>>
+    | null
   spawnSnapshot: Awaited<ReturnType<SpawnsService['findNearby']>> | null
   pendingPosition: Coordinates | null
   isProcessingPosition: boolean

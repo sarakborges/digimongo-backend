@@ -24,7 +24,11 @@ function getChildCellTokens(parent: S2CellId, level: number): string[] {
   const tokens: string[] = []
   const end = parent.childEnd(level)
 
-  for (let child = parent.childBegin(level); !child.equals(end); child = child.next()) {
+  for (
+    let child = parent.childBegin(level);
+    !child.equals(end);
+    child = child.next()
+  ) {
     tokens.push(child.toToken())
   }
 

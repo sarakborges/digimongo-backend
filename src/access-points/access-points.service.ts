@@ -4,7 +4,10 @@ import { PlayersService } from '../players/players.service.js'
 import { AccessPointRow } from './access-point-row.type.js'
 import { toGeoJsonFeature } from './access-point.mapper.js'
 import { createDungeonFeatureCollection } from './dungeon-distribution.helper.js'
-import { getWorldMapCellIds, type WorldMapCellIds } from './world-map-cell.helper.js'
+import {
+  getWorldMapCellIds,
+  type WorldMapCellIds
+} from './world-map-cell.helper.js'
 
 @Injectable()
 export class AccessPointsService {
