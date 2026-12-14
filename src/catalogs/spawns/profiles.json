@@ -1,0 +1,9 @@
+[
+  {
+    "id": "wild-default",
+    "version": 3,
+    "poolId": "wild-common",
+    "spawnIntervalSeconds": 1800,
+    "encounterDurationSeconds": 1800
+  }
+]

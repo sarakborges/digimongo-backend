@@ -14,12 +14,14 @@ import {
   validateGameplayActionIdempotencyKey
 } from './player-gameplay.helper.js'
 import { PlayerGameplayRepository } from './player-gameplay.repository.js'
+import { PlayerItemsService } from './player-items.service.js'
 
 @Injectable()
 export class PlayerAccessPointActionsService {
   constructor(
     private readonly database: DatabaseService,
-    private readonly repository: PlayerGameplayRepository
+    private readonly repository: PlayerGameplayRepository,
+    private readonly items: PlayerItemsService
   ) {}
 
   async collectAccessPoint(
@@ -154,7 +156,21 @@ export class PlayerAccessPointActionsService {
         'UPDATE players SET state = $2::jsonb, updated_at = NOW() WHERE id = $1 RETURNING state',
         [player.id, JSON.stringify(nextState)]
       )
-      const result = { cooldownUntil, rewards }
+      const gift = await this.items.grantItem(client, player.id, 'gift', 1)
+      const itemRewards = gift
+        ? [
+            {
+              itemId: gift.itemId,
+              quantity: gift.granted,
+              totalQuantity: gift.quantity,
+              maxQuantity: gift.maxQuantity
+            }
+          ]
+        : []
+      const result = {
+        cooldownUntil,
+        rewards: { ...rewards, items: itemRewards }
+      }
 
       await client.query(
         `INSERT INTO player_access_point_interactions

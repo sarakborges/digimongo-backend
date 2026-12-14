@@ -1,0 +1,252 @@
+[
+  {
+    "id": "nest-common",
+    "kind": "nest",
+    "version": 3,
+    "entries": [
+      {
+        "weight": 4,
+        "speciesId": "dorimon"
+      },
+      {
+        "weight": 4,
+        "speciesId": "koromon"
+      },
+      {
+        "weight": 4,
+        "speciesId": "tokomon"
+      },
+      {
+        "weight": 4,
+        "speciesId": "nyaromon"
+      },
+      {
+        "weight": 4,
+        "speciesId": "chibimon"
+      },
+      {
+        "weight": 4,
+        "speciesId": "poromon"
+      },
+      {
+        "weight": 4,
+        "speciesId": "upamon"
+      },
+      {
+        "weight": 2,
+        "speciesId": "tunomon"
+      },
+      {
+        "weight": 2,
+        "speciesId": "pyocomon"
+      },
+      {
+        "weight": 2,
+        "speciesId": "mochimon"
+      },
+      {
+        "weight": 2,
+        "speciesId": "tanemon"
+      },
+      {
+        "weight": 2,
+        "speciesId": "pukamon"
+      },
+      {
+        "weight": 2,
+        "speciesId": "gigimon"
+      },
+      {
+        "weight": 2,
+        "speciesId": "gummymon"
+      },
+      {
+        "weight": 2,
+        "speciesId": "minomon"
+      },
+      {
+        "weight": 2,
+        "speciesId": "wanyamon"
+      },
+      {
+        "weight": 2,
+        "speciesId": "budmon"
+      },
+      {
+        "weight": 1,
+        "speciesId": "pokomon"
+      },
+      {
+        "weight": 1,
+        "speciesId": "hopmon"
+      },
+      {
+        "weight": 1,
+        "speciesId": "chocomon"
+      },
+      {
+        "weight": 1,
+        "speciesId": "yarmon"
+      }
+    ]
+  },
+  {
+    "id": "wild-common",
+    "kind": "wild",
+    "version": 5,
+    "entries": [
+      {
+        "weight": 4,
+        "speciesId": "dorimon"
+      },
+      {
+        "weight": 4,
+        "speciesId": "koromon"
+      },
+      {
+        "weight": 4,
+        "speciesId": "tokomon"
+      },
+      {
+        "weight": 4,
+        "speciesId": "nyaromon"
+      },
+      {
+        "weight": 4,
+        "speciesId": "chibimon"
+      },
+      {
+        "weight": 4,
+        "speciesId": "poromon"
+      },
+      {
+        "weight": 4,
+        "speciesId": "upamon"
+      },
+      {
+        "weight": 2,
+        "speciesId": "tunomon"
+      },
+      {
+        "weight": 2,
+        "speciesId": "pyocomon"
+      },
+      {
+        "weight": 2,
+        "speciesId": "mochimon"
+      },
+      {
+        "weight": 2,
+        "speciesId": "tanemon"
+      },
+      {
+        "weight": 2,
+        "speciesId": "pukamon"
+      },
+      {
+        "weight": 2,
+        "speciesId": "gigimon"
+      },
+      {
+        "weight": 2,
+        "speciesId": "gummymon"
+      },
+      {
+        "weight": 2,
+        "speciesId": "minomon"
+      },
+      {
+        "weight": 2,
+        "speciesId": "wanyamon"
+      },
+      {
+        "weight": 2,
+        "speciesId": "budmon"
+      },
+      {
+        "weight": 1,
+        "speciesId": "pokomon"
+      },
+      {
+        "weight": 1,
+        "speciesId": "hopmon"
+      },
+      {
+        "weight": 1,
+        "speciesId": "chocomon"
+      },
+      {
+        "weight": 1,
+        "speciesId": "yarmon"
+      },
+      {
+        "weight": 1,
+        "speciesId": "shaomon"
+      },
+      {
+        "weight": 1,
+        "speciesId": "tsumemon"
+      },
+      {
+        "weight": 1,
+        "speciesId": "puchimeramon"
+      },
+      {
+        "weight": 1,
+        "speciesId": "pagumon"
+      },
+      {
+        "weight": 1,
+        "speciesId": "munmon"
+      },
+      {
+        "weight": 1,
+        "speciesId": "kyokyomon"
+      },
+      {
+        "weight": 1,
+        "speciesId": "furimon"
+      },
+      {
+        "weight": 1,
+        "speciesId": "furafimon"
+      },
+      {
+        "weight": 1,
+        "speciesId": "chicchimon"
+      },
+      {
+        "weight": 1,
+        "speciesId": "chappumon"
+      },
+      {
+        "weight": 1,
+        "speciesId": "kapurimon"
+      },
+      {
+        "weight": 1,
+        "speciesId": "baumon"
+      },
+      {
+        "weight": 1,
+        "speciesId": "bosamon"
+      },
+      {
+        "weight": 1,
+        "speciesId": "bibimon"
+      },
+      {
+        "weight": 1,
+        "speciesId": "pusurimon"
+      },
+      {
+        "weight": 1,
+        "speciesId": "puyoyomon"
+      },
+      {
+        "weight": 1,
+        "speciesId": "sakuttomon"
+      }
+    ]
+  }
+]
