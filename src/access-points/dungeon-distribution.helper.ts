@@ -108,25 +108,26 @@ export function createDungeonFeatureCollection(
 ) {
   const features = selectDungeonPois(rows.map(toDungeonCandidate)).map(
     (poi) => {
-    const dungeonId = 'dungeon:' + poi.id
+      const dungeonId = 'dungeon:' + poi.id
 
-    return {
-      type: 'Feature' as const,
-      id: dungeonId,
-      properties: {
-        dungeonId,
-        poiId: poi.id,
-        poiName: poi.name,
-        poiCategory: poi.category,
-        poiCategoryValue: poi.categoryValue,
-        poiCellId: poi.poiCellId,
-        dungeonCellId: poi.dungeonCellId,
-        distributionVersion: DISTRIBUTION_VERSION,
-        ...(poi.imageUrl ? { imageUrl: poi.imageUrl } : {})
-      },
-      geometry: {
-        type: 'Point' as const,
-        coordinates: [poi.longitude, poi.latitude]
+      return {
+        type: 'Feature' as const,
+        id: dungeonId,
+        properties: {
+          dungeonId,
+          poiId: poi.id,
+          poiName: poi.name,
+          poiCategory: poi.category,
+          poiCategoryValue: poi.categoryValue,
+          poiCellId: poi.poiCellId,
+          dungeonCellId: poi.dungeonCellId,
+          distributionVersion: DISTRIBUTION_VERSION,
+          ...(poi.imageUrl ? { imageUrl: poi.imageUrl } : {})
+        },
+        geometry: {
+          type: 'Point' as const,
+          coordinates: [poi.longitude, poi.latitude]
+        }
       }
     }
   )

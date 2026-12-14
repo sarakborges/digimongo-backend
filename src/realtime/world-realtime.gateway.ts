@@ -21,6 +21,10 @@ const SPAWN_REFRESH_MOVEMENT_METERS = 600
 const SPAWN_PRELOAD_RADIUS_METERS = 1000
 
 type RealtimeMessage = Record<string, unknown>
+type WorldMapSnapshot = Awaited<
+  ReturnType<AccessPointsService['findWorldMapSnapshot']>
+>
+type SpawnSnapshot = Awaited<ReturnType<SpawnsService['findNearby']>>
 
 type ClientSession = {
   userId: string | null
@@ -31,10 +35,8 @@ type ClientSession = {
   lastSpawnPosition: Coordinates | null
   lastAccessPointCellSignature: string | null
   lastDungeonCellSignature: string | null
-  worldMapSnapshot:
-    | Awaited<ReturnType<AccessPointsService['findWorldMapSnapshot']>>
-    | null
-  spawnSnapshot: Awaited<ReturnType<SpawnsService['findNearby']>> | null
+  worldMapSnapshot: WorldMapSnapshot | null
+  spawnSnapshot: SpawnSnapshot | null
   pendingPosition: Coordinates | null
   isProcessingPosition: boolean
 }
