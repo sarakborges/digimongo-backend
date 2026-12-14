@@ -60,4 +60,52 @@ const database = new Pool({
   ssl:
     process.env.DATABASE_SSL === 'true'
       ? { rejectUnauthorized: false }
-      : unde¶»§q«^
+      : undefined
+})
+
+async function importPools() {
+  const client = await database.connect()
+
+  try {
+    await client.query('BEGIN')
+
+    for (const definition of pools) {
+      const kind = definition.id.startsWith('nest-') ? 'nest' : 'wild'
+
+      await client.query(
+        'INSERT INTO public.spawn_pools (id, kind, version, entries) ' +
+          'VALUES ($1, $2, $3, $4::jsonb) ' +
+          'ON CONFLICT (id) DO UPDATE ' +
+          'SET kind = EXCLUDED.kind, ' +
+          'version = EXCLUDED.version, ' +
+          'entries = EXCLUDED.entries ' +
+          'WHERE public.spawn_pools.version < EXCLUDED.version',
+        [
+          definition.id,
+          kind,
+          definition.version,
+          JSON.stringify(definition.entries)
+        ]
+      )
+    }
+
+    await client.query('COMMIT')
+    process.stdout.write(
+      'Pools processados: ' + pools.length + '; revisÃ£o: ' + sourceRef + '\n'
+    )
+  } catch (error) {
+    await client.query('ROLLBACK')
+    throw error
+  } finally {
+    client.release()
+  }
+}
+
+try {
+  await importPools()
+} catch (error) {
+  console.error(error)
+  process.exitCode = 1
+} finally {
+  await database.end()
+}
