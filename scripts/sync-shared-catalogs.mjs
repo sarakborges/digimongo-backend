@@ -1,16 +1,24 @@
 import { mkdir, writeFile } from 'node:fs/promises'
 import { resolve } from 'node:path'
 
-const DEFAULT_CATALOG_REF = '1b14ad80e76e3f546e1834881759bca977491c3b'
+const DEFAULT_CATALOG_REF = '41188d9ac072d6209f7e3b2054d7faef7399e444'
+const RAW_CONTENT_BASE_URL = 'https://raw.githubusercontent.com/'
 const catalogRef = process.env.DIGIMONGO_CATALOGS_REF ?? DEFAULT_CATALOG_REF
-const catalogUrl = `https://raw.githubusercontent.com/sarakborges/digimongo/${catalogRef}/src/GameData/Catalogs`
+const catalogRoot = [
+  'sarakborges/digimongo',
+  catalogRef,
+  'src/GameData/Catalogs'
+].join('/')
 const outputDirectory = resolve('src/catalogs/shared')
 
 async function fetchJson(path) {
-  const response = await fetch(new URL(path, `${catalogUrl}/`))
+  const url = new URL(`${catalogRoot}/${path}`, RAW_CONTENT_BASE_URL)
+  const response = await fetch(url)
 
   if (!response.ok) {
-    throw new Error(`Failed to fetch catalog "${path}": ${response.status} ${response.statusText}`)
+    throw new Error(
+      `Failed to fetch catalog "${path}": ${response.status} ${response.statusText}`
+    )
   }
 
   return response.json()
@@ -38,7 +46,9 @@ const [attacks, items, itemCategories, digimons] = await Promise.all([
       const species = await fetchJson(`digimons/${id}.json`)
 
       if (!species || species.id !== id) {
-        throw new Error(`The shared Digimon catalog entry "${id}" has a mismatched ID.`)
+        throw new Error(
+          `The shared Digimon catalog entry "${id}" has a mismatched ID.`
+        )
       }
 
       return species
@@ -53,7 +63,9 @@ if (
   !Array.isArray(items) ||
   !Array.isArray(itemCategories)
 ) {
-  throw new Error('The shared catalog contains an invalid attacks or items catalog.')
+  throw new Error(
+    'The shared catalog contains an invalid attacks or items catalog.'
+  )
 }
 
 await mkdir(outputDirectory, { recursive: true })
