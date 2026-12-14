@@ -5,9 +5,15 @@ import {
   NotFoundException
 } from '@nestjs/common'
 import { DatabaseService } from '../database/database.service.js'
-import spawnModifiersCatalog from '../catalogs/spawns/modifiers.json' with { type: 'json' }
-import spawnPoolsCatalog from '../catalogs/spawns/pools.json' with { type: 'json' }
-import spawnProfilesCatalog from '../catalogs/spawns/profiles.json' with { type: 'json' }
+import spawnModifiersCatalog from '../catalogs/spawns/modifiers.json' with {
+  type: 'json'
+}
+import spawnPoolsCatalog from '../catalogs/spawns/pools.json' with {
+  type: 'json'
+}
+import spawnProfilesCatalog from '../catalogs/spawns/profiles.json' with {
+  type: 'json'
+}
 import {
   createGameplayEncounterData,
   type GameplayEncounterData

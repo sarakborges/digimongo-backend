@@ -5,8 +5,12 @@ import {
 } from '@nestjs/common'
 import type { PoolClient } from 'pg'
 import { DatabaseService } from '../database/database.service.js'
-import itemCategories from '../catalogs/items/item-categories.json' with { type: 'json' }
-import itemCatalog from '../catalogs/items/items.json' with { type: 'json' }
+import itemCategories from '../catalogs/items/item-categories.json' with {
+  type: 'json'
+}
+import itemCatalog from '../catalogs/items/items.json' with {
+  type: 'json'
+}
 import { PlayersService } from './players.service.js'
 
 type ItemCategory = {
@@ -92,7 +96,8 @@ export class PlayerItemsService {
     quantity: number
   ) {
     const item = ITEM_CATALOG.find(
-      (catalogItem) => catalogItem.id === itemId && catalogItem.enabled
+      (catalogItem) =>
+        catalogItem.id === itemId && catalogItem.enabled !== false
     )
 
     if (!item) {
@@ -103,9 +108,13 @@ export class PlayerItemsService {
       throw new BadRequestException('Quantidade de item inválida.')
     }
 
-    await client.query('SELECT id FROM players WHERE id = $1 FOR UPDATE', [
-      playerId
-    ])
+    const playerResult = await client.query<{ id: string }>(
+      'SELECT id FROM players WHERE id = $1 FOR UPDATE',
+      [playerId]
+    )
+    if (!playerResult.rows[0]) {
+      throw new NotFoundException('Jogador não encontrado.')
+    }
     const currentResult = await client.query<InventoryRow>(
       'SELECT item_id, quantity FROM player_inventory WHERE player_id = $1 AND item_id = $2',
       [playerId, itemId]
