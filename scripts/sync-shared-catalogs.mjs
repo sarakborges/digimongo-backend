@@ -1,7 +1,7 @@
 import { mkdir, writeFile } from 'node:fs/promises'
 import { resolve } from 'node:path'
 
-const DEFAULT_CATALOG_REF = '8c399b9e92c73be39be9893b0df84311e138d952'
+const DEFAULT_CATALOG_REF = '1b14ad80e76e3f546e1834881759bca977491c3b'
 const catalogRef = process.env.DIGIMONGO_CATALOGS_REF ?? DEFAULT_CATALOG_REF
 const catalogUrl = `https://raw.githubusercontent.com/sarakborges/digimongo/${catalogRef}/src/GameData/Catalogs`
 const outputDirectory = resolve('src/catalogs/shared')
