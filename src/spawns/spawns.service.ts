@@ -5,6 +5,9 @@ import {
   NotFoundException
 } from '@nestjs/common'
 import { DatabaseService } from '../database/database.service.js'
+import spawnModifiersCatalog from '../catalogs/spawns/modifiers.json' with { type: 'json' }
+import spawnPoolsCatalog from '../catalogs/spawns/pools.json' with { type: 'json' }
+import spawnProfilesCatalog from '../catalogs/spawns/profiles.json' with { type: 'json' }
 import {
   createGameplayEncounterData,
   type GameplayEncounterData
@@ -34,9 +37,9 @@ type SpawnProfileRow = {
   [key: string]: unknown
   id: string
   version: number
-  pool_id: string
-  spawn_interval_seconds: number
-  encounter_duration_seconds: number
+  poolId: string
+  spawnIntervalSeconds: number
+  encounterDurationSeconds: number
 }
 
 type SpawnPoolEntry = {
@@ -57,9 +60,13 @@ type SpawnModifierRow = {
   id: string
   version: number
   conditions: Partial<SpawnContext>
-  species_weight_multipliers: Record<string, number>
-  excluded_species_ids: string[]
+  speciesWeightMultipliers: Record<string, number>
+  excludedSpeciesIds: string[]
 }
+
+const SPAWN_PROFILES = spawnProfilesCatalog as unknown as SpawnProfileRow[]
+const SPAWN_POOLS = spawnPoolsCatalog as unknown as SpawnPoolRow[]
+const SPAWN_MODIFIERS = spawnModifiersCatalog as unknown as SpawnModifierRow[]
 
 type Position = readonly [number, number, ...number[]]
 type Ring = readonly Position[]
@@ -252,14 +259,14 @@ function applyModifiers(
   modifiers: readonly SpawnModifierRow[]
 ): SpawnPoolEntry[] {
   const excludedSpecies = new Set(
-    modifiers.flatMap((modifier) => modifier.excluded_species_ids ?? [])
+    modifiers.flatMap((modifier) => modifier.excludedSpeciesIds ?? [])
   )
 
   return entries.flatMap((entry) => {
     if (excludedSpecies.has(entry.speciesId)) return []
 
     const weight = modifiers.reduce((current, modifier) => {
-      const multiplier = modifier.species_weight_multipliers?.[entry.speciesId]
+      const multiplier = modifier.speciesWeightMultipliers?.[entry.speciesId]
 
       return multiplier === undefined ? current : current * multiplier
     }, entry.weight)
@@ -302,8 +309,8 @@ function resolveCycle(
   profile: SpawnProfileRow,
   currentTime: number
 ): { startsAt: number; expiresAt: number } | null {
-  const intervalMs = profile.spawn_interval_seconds * 1000
-  const durationMs = profile.encounter_duration_seconds * 1000
+  const intervalMs = profile.spawnIntervalSeconds * 1000
+  const durationMs = profile.encounterDurationSeconds * 1000
 
   if (
     !Number.isFinite(intervalMs) ||
@@ -318,7 +325,7 @@ function resolveCycle(
   }
 
   const offsetMs =
-    (point.schedule_offset_seconds % profile.spawn_interval_seconds) * 1000
+    (point.schedule_offset_seconds % profile.spawnIntervalSeconds) * 1000
   const cycleIndex = Math.floor((currentTime - offsetMs) / intervalMs)
   const startsAt = cycleIndex * intervalMs + offsetMs
   const expiresAt = startsAt + durationMs
@@ -563,26 +570,16 @@ export class SpawnsService {
     const minLongitude = Math.max(-180, longitude - longitudeDelta)
     const maxLongitude = Math.min(180, longitude + longitudeDelta)
 
-    const [pointResult, nestResult, profileResult, poolResult, modifierResult] =
-      await Promise.all([
-        this.database.query<SpawnPointRow>(
-          'SELECT id, latitude, longitude, habitat_id, profile_id, schedule_offset_seconds FROM spawn_points WHERE enabled = TRUE AND latitude BETWEEN $1 AND $2 AND longitude BETWEEN $3 AND $4',
-          [minLatitude, maxLatitude, minLongitude, maxLongitude]
-        ),
-        this.database.query<SpawnAreaRow>(
-          'SELECT id, geometry, properties, min_latitude, max_latitude, min_longitude, max_longitude FROM spawn_areas WHERE kind = $1 AND min_latitude <= $2 AND max_latitude >= $3 AND min_longitude <= $4 AND max_longitude >= $5',
-          ['nest', maxLatitude, minLatitude, maxLongitude, minLongitude]
-        ),
-        this.database.query<SpawnProfileRow>(
-          'SELECT id, version, pool_id, spawn_interval_seconds, encounter_duration_seconds FROM spawn_profiles'
-        ),
-        this.database.query<SpawnPoolRow>(
-          'SELECT id, kind, version, entries FROM spawn_pools'
-        ),
-        this.database.query<SpawnModifierRow>(
-          'SELECT id, version, conditions, species_weight_multipliers, excluded_species_ids FROM spawn_modifiers'
-        )
-      ])
+    const [pointResult, nestResult] = await Promise.all([
+      this.database.query<SpawnPointRow>(
+        'SELECT id, latitude, longitude, habitat_id, profile_id, schedule_offset_seconds FROM spawn_points WHERE enabled = TRUE AND latitude BETWEEN $1 AND $2 AND longitude BETWEEN $3 AND $4',
+        [minLatitude, maxLatitude, minLongitude, maxLongitude]
+      ),
+      this.database.query<SpawnAreaRow>(
+        'SELECT id, geometry, properties, min_latitude, max_latitude, min_longitude, max_longitude FROM spawn_areas WHERE kind = $1 AND min_latitude <= $2 AND max_latitude >= $3 AND min_longitude <= $4 AND max_longitude >= $5',
+        ['nest', maxLatitude, minLatitude, maxLongitude, minLongitude]
+      )
+    ])
 
     const now = Date.now()
     await this.database.query(
@@ -607,19 +604,21 @@ export class SpawnsService {
       [playerId, latitude, longitude]
     )
     const profiles = new Map(
-      profileResult.rows.map((profile) => [profile.id, profile])
+      SPAWN_PROFILES.map((profile) => [profile.id, profile])
     )
     const nestPools = new Map(
-      poolResult.rows
-        .filter((pool) => pool.kind === 'nest')
-        .map((pool) => [pool.id, pool])
+      SPAWN_POOLS.filter((pool) => pool.kind === 'nest').map((pool) => [
+        pool.id,
+        pool
+      ])
     )
     const wildPools = new Map(
-      poolResult.rows
-        .filter((pool) => pool.kind === 'wild')
-        .map((pool) => [pool.id, pool])
+      SPAWN_POOLS.filter((pool) => pool.kind === 'wild').map((pool) => [
+        pool.id,
+        pool
+      ])
     )
-    const modifiers = modifierResult.rows
+    const modifiers = SPAWN_MODIFIERS
     const nests = nestResult.rows
     const instances: SpawnInstance[] = []
 

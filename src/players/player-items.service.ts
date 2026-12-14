@@ -1,40 +1,43 @@
-import { Injectable, NotFoundException } from '@nestjs/common'
+import {
+  BadRequestException,
+  Injectable,
+  NotFoundException
+} from '@nestjs/common'
 import type { PoolClient } from 'pg'
 import { DatabaseService } from '../database/database.service.js'
+import itemCategories from '../catalogs/items/item-categories.json' with { type: 'json' }
+import itemCatalog from '../catalogs/items/items.json' with { type: 'json' }
 import { PlayersService } from './players.service.js'
 
-type InventoryRow = {
-  category_id: string
-  category_name: string
-  item_id: string
-  item_name: string
-  action_key: string | null
-  action_enabled: boolean
-  quantity: number
-  max_quantity: number | null
+type ItemCategory = {
+  id: string
+  name: string
+  sortOrder: number
+  enabled: boolean
 }
 
-type CatalogItemRow = {
+type CatalogItem = {
   id: string
-  max_quantity: number | null
+  categoryId: string
+  name: string
+  action: string | null
+  actionEnabled: boolean
+  maxQuantity: number | null
+  sortOrder: number
+  enabled: boolean
+}
+
+type InventoryRow = {
+  item_id: string
+  quantity: number
 }
 
 type InventoryGrantRow = {
   quantity: number
 }
 
-type InventoryCategory = {
-  id: string
-  name: string
-  items: {
-    id: string
-    name: string
-    action: string | null
-    actionEnabled: boolean
-    quantity: number
-    maxQuantity: number | null
-  }[]
-}
+const ITEM_CATEGORIES = itemCategories as unknown as ItemCategory[]
+const ITEM_CATALOG = itemCatalog as unknown as CatalogItem[]
 
 @Injectable()
 export class PlayerItemsService {
@@ -46,52 +49,33 @@ export class PlayerItemsService {
   async getInventory(userId: string) {
     const playerId = await this.players.resolvePlayerId(userId)
     const result = await this.database.query<InventoryRow>(
-      `SELECT
-         category.id AS category_id,
-         category.name AS category_name,
-         item.id AS item_id,
-         item.name AS item_name,
-         item.action_key,
-         item.action_enabled,
-         COALESCE(inventory.quantity, 0) AS quantity,
-         item.max_quantity
-       FROM item_categories category
-       JOIN items item ON item.category_id = category.id
-       LEFT JOIN player_inventory inventory
-         ON inventory.item_id = item.id
-        AND inventory.player_id = $1
-       WHERE category.enabled = TRUE
-         AND item.enabled = TRUE
-       ORDER BY category.sort_order, category.name, item.sort_order, item.name`,
+      'SELECT item_id, quantity FROM player_inventory WHERE player_id = $1',
       [playerId]
     )
+    const quantities = new Map(
+      result.rows.map((row) => [row.item_id, Number(row.quantity)])
+    )
 
-    const categories = new Map<string, InventoryCategory>()
+    const categories = ITEM_CATEGORIES.filter((category) => category.enabled)
+      .sort((first, second) => first.sortOrder - second.sortOrder)
+      .map((category) => ({
+        id: category.id,
+        name: category.name,
+        items: ITEM_CATALOG.filter(
+          (item) => item.enabled && item.categoryId === category.id
+        )
+          .sort((first, second) => first.sortOrder - second.sortOrder)
+          .map((item) => ({
+            id: item.id,
+            name: item.name,
+            action: item.action,
+            actionEnabled: item.actionEnabled,
+            quantity: quantities.get(item.id) ?? 0,
+            maxQuantity: item.maxQuantity
+          }))
+      }))
 
-    for (const row of result.rows) {
-      let category = categories.get(row.category_id)
-
-      if (!category) {
-        category = {
-          id: row.category_id,
-          name: row.category_name,
-          items: []
-        }
-        categories.set(row.category_id, category)
-      }
-
-      category.items.push({
-        id: row.item_id,
-        name: row.item_name,
-        action: row.action_key,
-        actionEnabled: row.action_enabled,
-        quantity: Number(row.quantity),
-        maxQuantity:
-          row.max_quantity === null ? null : Number(row.max_quantity)
-      })
-    }
-
-    return { categories: [...categories.values()] }
+    return { categories }
   }
 
   async grantItem(
@@ -100,39 +84,51 @@ export class PlayerItemsService {
     itemId: string,
     quantity: number
   ) {
-    const itemResult = await client.query<CatalogItemRow>(
-      'SELECT id, max_quantity FROM items WHERE id = $1 AND enabled = TRUE',
-      [itemId]
+    const item = ITEM_CATALOG.find(
+      (catalogItem) => catalogItem.id === itemId && catalogItem.enabled
     )
-    const item = itemResult.rows[0]
 
     if (!item) {
       throw new NotFoundException('Item não encontrado no catálogo.')
     }
 
-    const grantResult = await client.query<InventoryGrantRow>(
+    if (!Number.isSafeInteger(quantity) || quantity <= 0) {
+      throw new BadRequestException('Quantidade de item inválida.')
+    }
+
+    await client.query('SELECT id FROM players WHERE id = $1 FOR UPDATE', [
+      playerId
+    ])
+    const currentResult = await client.query<InventoryRow>(
+      'SELECT item_id, quantity FROM player_inventory WHERE player_id = $1 AND item_id = $2',
+      [playerId, itemId]
+    )
+    const currentQuantity = Number(currentResult.rows[0]?.quantity ?? 0)
+    const granted =
+      item.maxQuantity === null
+        ? quantity
+        : Math.min(quantity, Math.max(0, item.maxQuantity - currentQuantity))
+
+    if (granted <= 0) return null
+
+    const result = await client.query<InventoryGrantRow>(
       `INSERT INTO player_inventory (player_id, item_id, quantity)
        VALUES ($1, $2, $3)
        ON CONFLICT (player_id, item_id) DO UPDATE
-       SET quantity = CASE
-         WHEN $4::integer IS NULL THEN player_inventory.quantity + EXCLUDED.quantity
-         ELSE LEAST($4::integer, player_inventory.quantity + EXCLUDED.quantity)
-       END,
-       updated_at = NOW()
-       WHERE $4::integer IS NULL OR player_inventory.quantity < $4::integer
+       SET quantity = player_inventory.quantity + EXCLUDED.quantity,
+           updated_at = NOW()
        RETURNING quantity`,
-      [playerId, itemId, quantity, item.max_quantity]
+      [playerId, itemId, granted]
     )
-    const inventory = grantResult.rows[0]
+    const inventory = result.rows[0]
 
     if (!inventory) return null
 
     return {
       itemId,
-      granted: quantity,
+      granted,
       quantity: Number(inventory.quantity),
-      maxQuantity:
-        item.max_quantity === null ? null : Number(item.max_quantity)
+      maxQuantity: item.maxQuantity
     }
   }
 }
