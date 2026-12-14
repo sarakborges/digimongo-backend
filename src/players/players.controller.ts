@@ -56,7 +56,7 @@ export class PlayersController {
   }
 
   @Get('inventory')
-  @ApiOperation({ summary: 'Carrega o catálogo de itens e o inventário' })
+  @ApiOperation({ summary: 'Carrega as quantidades de itens do jogador' })
   getInventory(@Req() request: PlayerRequest) {
     return this.items.getInventory(request.userId)
   }

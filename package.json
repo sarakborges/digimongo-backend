@@ -7,9 +7,12 @@
   },
   "scripts": {
     "build": "nest build",
+    "prebuild": "npm run catalogs:sync",
     "start": "nest start",
     "start:dev": "nest start --watch",
+    "prestart:dev": "npm run catalogs:sync",
     "start:prod": "node dist/main.js",
+    "catalogs:sync": "node scripts/sync-shared-catalogs.mjs",
     "db:migrate": "node scripts/migrate.mjs",
     "db:import:access-points": "node scripts/import-access-points.mjs",
     "db:import:access-point-images": "node scripts/import-access-point-images.mjs",

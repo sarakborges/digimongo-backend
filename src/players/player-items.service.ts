@@ -5,21 +5,14 @@ import {
 } from '@nestjs/common'
 import type { PoolClient } from 'pg'
 import { DatabaseService } from '../database/database.service.js'
-import itemCategories from '../catalogs/items/item-categories.json' with { type: 'json' }
-import itemCatalog from '../catalogs/items/items.json' with { type: 'json' }
+import itemCatalog from '../catalogs/shared/items.json' with { type: 'json' }
 import { PlayersService } from './players.service.js'
-
-type ItemCategory = {
-  id: string
-  name: string
-  sortOrder?: number
-  enabled?: boolean
-}
 
 type CatalogItem = {
   id: string
   categoryId: string
   name: string
+  description: string
   action?: string | null
   actionEnabled?: boolean
   maxQuantity?: number | null
@@ -36,8 +29,7 @@ type InventoryGrantRow = {
   quantity: number
 }
 
-const ITEM_CATEGORIES = itemCategories as unknown as ItemCategory[]
-const ITEM_CATALOG = itemCatalog as unknown as CatalogItem[]
+const ITEM_CATALOG = itemCatalog as CatalogItem[]
 
 @Injectable()
 export class PlayerItemsService {
@@ -52,34 +44,13 @@ export class PlayerItemsService {
       'SELECT item_id, quantity FROM player_inventory WHERE player_id = $1',
       [playerId]
     )
-    const quantities = new Map(
-      result.rows.map((row) => [row.item_id, Number(row.quantity)])
-    )
 
-    const categories = ITEM_CATEGORIES.filter(
-      (category) => category.enabled !== false
-    )
-      .sort((first, second) => (first.sortOrder ?? 0) - (second.sortOrder ?? 0))
-      .map((category) => ({
-        id: category.id,
-        name: category.name,
-        items: ITEM_CATALOG.filter(
-          (item) => item.enabled !== false && item.categoryId === category.id
-        )
-          .sort(
-            (first, second) => (first.sortOrder ?? 0) - (second.sortOrder ?? 0)
-          )
-          .map((item) => ({
-            id: item.id,
-            name: item.name,
-            action: item.action ?? null,
-            actionEnabled: item.actionEnabled ?? false,
-            quantity: quantities.get(item.id) ?? 0,
-            maxQuantity: item.maxQuantity ?? null
-          }))
+    return {
+      items: result.rows.map((row) => ({
+        itemId: row.item_id,
+        quantity: Number(row.quantity)
       }))
-
-    return { categories }
+    }
   }
 
   async grantItem(
