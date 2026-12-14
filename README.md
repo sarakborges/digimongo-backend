@@ -183,9 +183,10 @@ filesystem efêmero da Vercel.
 O mapa usa uma conexão WebSocket autenticada em `/api/realtime` para presença e atualização dos encontros:
 
 1. O cliente abre a conexão e envia `{ "type": "authenticate", "accessToken": "..." }`.
-2. Após autenticar, envia `{ "type": "position", "latitude": ..., "longitude": ... }` a cada 5 segundos. O backend persiste presença a cada 15 segundos e limita novas consultas de spawns por distância e idade do snapshot.
-3. O backend persiste presença e recalcula spawns somente quando o deslocamento, o intervalo mínimo ou a idade do snapshot justificam uma atualização.
-4. Quando houver atualização, o backend envia `{ "type": "spawns.snapshot", "instances": [...] }`.
+2. Após autenticar, envia `{ "type": "position", "latitude": ..., "longitude": ... }` a cada 5 segundos.
+3. O backend persiste presença quando se passam 15 segundos ou quando o jogador se desloca pelo menos 40 metros (intervalo mínimo de 5 segundos).
+4. O backend recalcula spawns com deslocamento mínimo de 600 metros e intervalo de 10 segundos, ou quando o snapshot chega a 60 segundos de idade.
+5. Quando houver atualização, o backend envia `{ "type": "spawns.snapshot", "instances": [...] }`.
 
 A conexão não substitui os endpoints transacionais: coleta de Access Points, captura, descarte e alterações de jogador continuam usando HTTP autenticado, com suas validações e chaves de idempotência. As células estáticas de Access Points também continuam sendo consultadas por REST e armazenadas no cache IndexedDB do cliente.
 
