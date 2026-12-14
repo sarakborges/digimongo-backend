@@ -243,8 +243,18 @@ export class WorldRealtimeGateway {
       (timeSinceLastSpawnRefresh >= SPAWN_REFRESH_MIN_INTERVAL_MS &&
         distanceFromLastSpawnRefresh >= SPAWN_REFRESH_MOVEMENT_METERS)
 
+    const timeSinceLastPresence = now - session.lastPresenceAt
+    const distanceFromLastPresence = session.lastPresencePosition
+      ? getDistanceInMeters(session.lastPresencePosition, position)
+      : Number.POSITIVE_INFINITY
+    const shouldRefreshPresence =
+      session.lastPresenceAt === 0 ||
+      timeSinceLastPresence >= PRESENCE_REFRESH_INTERVAL_MS ||
+      (timeSinceLastPresence >= PRESENCE_REFRESH_MIN_INTERVAL_MS &&
+        distanceFromLastPresence >= PRESENCE_REFRESH_MOVEMENT_METERS)
+
     try {
-      const [worldMapSnapshot, spawnSnapshot] = await Promise.all([
+      const [worldMapSnapshot, spawnSnapshot, presence] = await Promise.all([
         shouldRefreshMap
           ? this.accessPoints.findWorldMapSnapshot(cells)
           : Promise.resolve(null),
@@ -254,6 +264,13 @@ export class WorldRealtimeGateway {
               position.latitude,
               position.longitude,
               SPAWN_PRELOAD_RADIUS_METERS
+            )
+          : Promise.resolve(null),
+        shouldRefreshPresence
+          ? this.accessPoints.recordPlayerPresence(
+              userId,
+              position.latitude,
+              position.longitude
             )
           : Promise.resolve(null)
       ])
@@ -268,10 +285,14 @@ export class WorldRealtimeGateway {
         session.spawnSnapshot = spawnSnapshot
         session.lastSpawnAt = now
         session.lastSpawnPosition = position
-        session.lastPresenceAt = now
+      }
+
+      if (presence) {
+        session.lastPresenceAt = presence.recordedAt
         session.lastPresencePosition = position
       }
 
+      // Do not expose new encounters until the matching player position is persisted.
       if (
         (worldMapSnapshot || spawnSnapshot) &&
         session.worldMapSnapshot &&
@@ -282,27 +303,6 @@ export class WorldRealtimeGateway {
           ...session.worldMapSnapshot,
           spawns: session.spawnSnapshot
         })
-      }
-
-      const timeSinceLastPresence = now - session.lastPresenceAt
-      const distanceFromLastPresence = session.lastPresencePosition
-        ? getDistanceInMeters(session.lastPresencePosition, position)
-        : Number.POSITIVE_INFINITY
-      const shouldRefreshPresence =
-        !spawnSnapshot &&
-        (timeSinceLastPresence >= PRESENCE_REFRESH_INTERVAL_MS ||
-          (timeSinceLastPresence >= PRESENCE_REFRESH_MIN_INTERVAL_MS &&
-            distanceFromLastPresence >= PRESENCE_REFRESH_MOVEMENT_METERS))
-
-      if (shouldRefreshPresence) {
-        await this.accessPoints.recordPlayerPresence(
-          userId,
-          position.latitude,
-          position.longitude
-        )
-
-        session.lastPresenceAt = now
-        session.lastPresencePosition = position
       }
     } catch (error) {
       this.logger.error(
