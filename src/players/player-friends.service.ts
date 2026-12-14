@@ -133,9 +133,7 @@ export class PlayerFriendsService {
     )
 
     if (existing.rows.length > 0) {
-      throw new ConflictException(
-        'Já existe uma solicitação ativa ou amizade.'
-      )
+      throw new ConflictException('Já existe uma solicitação ativa ou amizade.')
     }
 
     try {
