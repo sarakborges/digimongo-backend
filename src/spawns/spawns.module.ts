@@ -8,6 +8,7 @@ import { SpawnsService } from './spawns.service.js'
 @Module({
   imports: [PlayersModule, AuthModule],
   controllers: [SpawnsController],
-  providers: [SpawnsService, PlayerTokenGuard]
+  providers: [SpawnsService, PlayerTokenGuard],
+  exports: [SpawnsService]
 })
 export class SpawnsModule {}

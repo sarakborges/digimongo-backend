@@ -1,0 +1,273 @@
+import { Injectable, Logger } from '@nestjs/common'
+import { WebSocketGateway } from '@nestjs/websockets'
+import type { RawData, WebSocket } from 'ws'
+
+import { AuthService } from '../auth/auth.service.js'
+import { AccessPointsService } from '../access-points/access-points.service.js'
+import {
+  getDistanceInMeters,
+  type Coordinates
+} from '../location/distance-in-meters.helper.js'
+import { SpawnsService } from '../spawns/spawns.service.js'
+
+const AUTHENTICATION_TIMEOUT_MS = 10000
+const PRESENCE_REFRESH_INTERVAL_MS = 15000
+const SPAWN_REFRESH_MIN_INTERVAL_MS = 10000
+const SPAWN_REFRESH_MAX_AGE_MS = 60000
+const SPAWN_REFRESH_MOVEMENT_METERS = 600
+const SPAWN_PRELOAD_RADIUS_METERS = 1000
+
+type RealtimeMessage = Record<string, unknown>
+
+type ClientSession = {
+  userId: string | null
+  authenticationTimeout: NodeJS.Timeout | null
+  lastPresenceAt: number
+  lastPresencePosition: Coordinates | null
+  lastSpawnAt: number
+  lastSpawnPosition: Coordinates | null
+  pendingPosition: Coordinates | null
+  isProcessingPosition: boolean
+}
+
+function isRecord(value: unknown): value is RealtimeMessage {
+  return typeof value === 'object' && value !== null && !Array.isArray(value)
+}
+
+function parseCoordinates(value: RealtimeMessage): Coordinates | null {
+  const latitude = value.latitude
+  const longitude = value.longitude
+
+  if (
+    typeof latitude !== 'number' ||
+    !Number.isFinite(latitude) ||
+    latitude < -90 ||
+    latitude > 90 ||
+    typeof longitude !== 'number' ||
+    !Number.isFinite(longitude) ||
+    longitude < -180 ||
+    longitude > 180
+  ) {
+    return null
+  }
+
+  return { latitude, longitude }
+}
+
+function messageText(data: RawData): string {
+  if (Array.isArray(data)) return Buffer.concat(data).toString('utf8')
+  if (data instanceof ArrayBuffer) return Buffer.from(data).toString('utf8')
+  return data.toString()
+}
+
+@Injectable()
+@WebSocketGateway({
+  path: '/api/realtime',
+  maxPayload: 4096,
+  perMessageDeflate: false
+})
+export class WorldRealtimeGateway {
+  private readonly logger = new Logger(WorldRealtimeGateway.name)
+  private readonly sessions = new WeakMap<WebSocket, ClientSession>()
+
+  constructor(
+    private readonly auth: AuthService,
+    private readonly accessPoints: AccessPointsService,
+    private readonly spawns: SpawnsService
+  ) {}
+
+  handleConnection(client: WebSocket) {
+    const session: ClientSession = {
+      userId: null,
+      authenticationTimeout: setTimeout(() => {
+        this.reject(client, 'AUTHENTICATION_REQUIRED')
+      }, AUTHENTICATION_TIMEOUT_MS),
+      lastPresenceAt: 0,
+      lastPresencePosition: null,
+      lastSpawnAt: 0,
+      lastSpawnPosition: null,
+      pendingPosition: null,
+      isProcessingPosition: false
+    }
+
+    this.sessions.set(client, session)
+    client.on('message', (data: RawData) => {
+      void this.handleMessage(client, data)
+    })
+  }
+
+  handleDisconnect(client: WebSocket) {
+    const session = this.sessions.get(client)
+
+    if (session?.authenticationTimeout) {
+      clearTimeout(session.authenticationTimeout)
+    }
+
+    this.sessions.delete(client)
+  }
+
+  private async handleMessage(client: WebSocket, data: RawData) {
+    const session = this.sessions.get(client)
+
+    if (!session || client.readyState !== client.OPEN) return
+
+    let payload: unknown
+
+    try {
+      payload = JSON.parse(messageText(data))
+    } catch {
+      this.reject(client, 'INVALID_MESSAGE')
+      return
+    }
+
+    if (!isRecord(payload) || typeof payload.type !== 'string') {
+      this.reject(client, 'INVALID_MESSAGE')
+      return
+    }
+
+    if (!session.userId) {
+      if (
+        payload.type !== 'authenticate' ||
+        typeof payload.accessToken !== 'string' ||
+        !payload.accessToken.trim()
+      ) {
+        this.reject(client, 'AUTHENTICATION_REQUIRED')
+        return
+      }
+
+      try {
+        const user = await this.auth.getUser(payload.accessToken)
+
+        if (client.readyState !== client.OPEN) return
+
+        session.userId = user.id
+
+        if (session.authenticationTimeout) {
+          clearTimeout(session.authenticationTimeout)
+          session.authenticationTimeout = null
+        }
+
+        this.send(client, { type: 'authenticated' })
+      } catch {
+        this.reject(client, 'AUTHENTICATION_FAILED')
+      }
+
+      return
+    }
+
+    if (payload.type === 'ping') {
+      this.send(client, { type: 'pong' })
+      return
+    }
+
+    if (payload.type !== 'position') {
+      this.send(client, { type: 'error', code: 'UNSUPPORTED_MESSAGE' })
+      return
+    }
+
+    const position = parseCoordinates(payload)
+
+    if (!position) {
+      this.send(client, { type: 'error', code: 'INVALID_POSITION' })
+      return
+    }
+
+    session.pendingPosition = position
+
+    if (!session.isProcessingPosition) {
+      void this.processPendingPositions(client, session)
+    }
+  }
+
+  private async processPendingPositions(
+    client: WebSocket,
+    session: ClientSession
+  ) {
+    session.isProcessingPosition = true
+
+    try {
+      while (
+        session.pendingPosition &&
+        session.userId &&
+        client.readyState === client.OPEN
+      ) {
+        const position = session.pendingPosition
+        session.pendingPosition = null
+
+        await this.processPosition(client, session, session.userId, position)
+      }
+    } finally {
+      session.isProcessingPosition = false
+    }
+  }
+
+  private async processPosition(
+    client: WebSocket,
+    session: ClientSession,
+    userId: string,
+    position: Coordinates
+  ) {
+    const now = Date.now()
+    const timeSinceLastSpawnRefresh = now - session.lastSpawnAt
+    const distanceFromLastSpawnRefresh = session.lastSpawnPosition
+      ? getDistanceInMeters(session.lastSpawnPosition, position)
+      : Number.POSITIVE_INFINITY
+    const shouldRefreshSpawns =
+      session.lastSpawnPosition === null ||
+      timeSinceLastSpawnRefresh >= SPAWN_REFRESH_MAX_AGE_MS ||
+      (timeSinceLastSpawnRefresh >= SPAWN_REFRESH_MIN_INTERVAL_MS &&
+        distanceFromLastSpawnRefresh >= SPAWN_REFRESH_MOVEMENT_METERS)
+
+    try {
+      if (shouldRefreshSpawns) {
+        const instances = await this.spawns.findNearby(
+          userId,
+          position.latitude,
+          position.longitude,
+          SPAWN_PRELOAD_RADIUS_METERS
+        )
+
+        session.lastSpawnAt = now
+        session.lastSpawnPosition = position
+        session.lastPresenceAt = now
+        session.lastPresencePosition = position
+
+        this.send(client, { type: 'spawns.snapshot', instances })
+        return
+      }
+
+      const timeSinceLastPresence = now - session.lastPresenceAt
+
+      if (timeSinceLastPresence >= PRESENCE_REFRESH_INTERVAL_MS) {
+        await this.accessPoints.recordPlayerPresence(
+          userId,
+          position.latitude,
+          position.longitude
+        )
+
+        session.lastPresenceAt = now
+        session.lastPresencePosition = position
+      }
+    } catch (error) {
+      this.logger.error(
+        'Could not synchronize the authenticated player world session.',
+        error instanceof Error ? error.stack : undefined
+      )
+      this.send(client, { type: 'error', code: 'WORLD_SYNC_FAILED' })
+    }
+  }
+
+  private send(client: WebSocket, payload: Record<string, unknown>) {
+    if (client.readyState === client.OPEN) {
+      client.send(JSON.stringify(payload))
+    }
+  }
+
+  private reject(client: WebSocket, code: string) {
+    this.send(client, { type: 'error', code })
+
+    if (client.readyState === client.OPEN) {
+      client.close(1008, code)
+    }
+  }
+}
