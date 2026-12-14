@@ -20,10 +20,7 @@ function addCellAndNeighbors(
   })
 }
 
-function getChildCellTokens(
-  parent: S2CellId,
-  levels: number
-): string[] {
+function getChildCellTokens(parent: S2CellId, levels: number): string[] {
   let cells = [parent]
 
   for (let depth = 0; depth < levels; depth += 1) {
@@ -82,8 +79,8 @@ export function getWorldMapCellIds(
   const dungeonPoiCells = new Set<string>()
 
   nearbyDungeonCells.forEach((cell) => {
-    getChildCellTokens(cell, ACCESS_POINT_S2_LEVEL - DUNGEON_S2_LEVEL).forEach((token) =>
-      dungeonPoiCells.add(token)
+    getChildCellTokens(cell, ACCESS_POINT_S2_LEVEL - DUNGEON_S2_LEVEL).forEach(
+      (token) => dungeonPoiCells.add(token)
     )
   })
 
