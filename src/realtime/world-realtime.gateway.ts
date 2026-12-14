@@ -1,6 +1,6 @@
 import { Injectable, Logger } from '@nestjs/common'
 import { WebSocketGateway } from '@nestjs/websockets'
-import type { RawData, WebSocket } from 'ws'
+import { WebSocket, type RawData } from 'ws'
 
 import { AuthService } from '../auth/auth.service.js'
 import { AccessPointsService } from '../access-points/access-points.service.js'
@@ -109,7 +109,7 @@ export class WorldRealtimeGateway {
   private async handleMessage(client: WebSocket, data: RawData) {
     const session = this.sessions.get(client)
 
-    if (!session || client.readyState !== client.OPEN) return
+    if (!session || client.readyState !== WebSocket.OPEN) return
 
     let payload: unknown
 
@@ -138,7 +138,7 @@ export class WorldRealtimeGateway {
       try {
         const user = await this.auth.getUser(payload.accessToken)
 
-        if (client.readyState !== client.OPEN) return
+        if (client.readyState !== WebSocket.OPEN) return
 
         session.userId = user.id
 
@@ -189,7 +189,7 @@ export class WorldRealtimeGateway {
       while (
         session.pendingPosition &&
         session.userId &&
-        client.readyState === client.OPEN
+        client.readyState === WebSocket.OPEN
       ) {
         const position = session.pendingPosition
         session.pendingPosition = null
@@ -258,7 +258,7 @@ export class WorldRealtimeGateway {
   }
 
   private send(client: WebSocket, payload: Record<string, unknown>) {
-    if (client.readyState === client.OPEN) {
+    if (client.readyState === WebSocket.OPEN) {
       client.send(JSON.stringify(payload))
     }
   }
@@ -266,7 +266,7 @@ export class WorldRealtimeGateway {
   private reject(client: WebSocket, code: string) {
     this.send(client, { type: 'error', code })
 
-    if (client.readyState === client.OPEN) {
+    if (client.readyState === WebSocket.OPEN) {
       client.close(1008, code)
     }
   }
