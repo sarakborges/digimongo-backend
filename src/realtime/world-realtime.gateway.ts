@@ -171,7 +171,8 @@ export class WorldRealtimeGateway {
         if (client.readyState !== WebSocket.OPEN) return
 
         session.userId = user.id
-        const clients = this.clientsByUserId.get(user.id) ?? new Set<WebSocket>()
+        const clients =
+          this.clientsByUserId.get(user.id) ?? new Set<WebSocket>()
         clients.add(client)
         this.clientsByUserId.set(user.id, clients)
 

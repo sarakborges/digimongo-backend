@@ -118,7 +118,9 @@ export class PlayerFriendsService {
 
     if (!recipient) throw new NotFoundException('Jogador não encontrado.')
     if (recipient.id === requesterId) {
-      throw new BadRequestException('Você não pode adicionar seu próprio Friend Code.')
+      throw new BadRequestException(
+        'Você não pode adicionar seu próprio Friend Code.'
+      )
     }
 
     const existing = await this.database.query<{ id: string }>(
@@ -131,7 +133,9 @@ export class PlayerFriendsService {
     )
 
     if (existing.rows.length > 0) {
-      throw new ConflictException('Já existe uma solicitação ativa ou amizade.')
+      throw new ConflictException(
+        'Já existe uma solicitação ativa ou amizade.'
+      )
     }
 
     try {
@@ -142,7 +146,9 @@ export class PlayerFriendsService {
       )
     } catch (error) {
       if ((error as { code?: string }).code === '23505') {
-        throw new ConflictException('Já existe uma solicitação ativa ou amizade.')
+        throw new ConflictException(
+          'Já existe uma solicitação ativa ou amizade.'
+        )
       }
       throw error
     }
@@ -223,7 +229,9 @@ export class PlayerFriendsService {
     const request = result.rows[0]
 
     if (!request) {
-      throw new NotFoundException('Solicitação não encontrada ou já processada.')
+      throw new NotFoundException(
+        'Solicitação não encontrada ou já processada.'
+      )
     }
 
     return request
