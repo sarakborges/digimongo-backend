@@ -1,14 +1,13 @@
 import { createServer } from 'node:http'
 
+import type { INestApplicationContext } from '@nestjs/common'
 import { NestFactory } from '@nestjs/core'
 import { WebSocketServer } from 'ws'
 
 import { AppModule } from '../src/app.module.js'
 import { WorldRealtimeGateway } from '../src/realtime/world-realtime.gateway.js'
 
-let applicationContextPromise: ReturnType<
-  typeof NestFactory.createApplicationContext
-> | null = null
+let applicationContextPromise: Promise<INestApplicationContext> | null = null
 
 function getWorldRealtimeGateway(): Promise<WorldRealtimeGateway> {
   if (!applicationContextPromise) {
@@ -46,6 +45,10 @@ server.on('upgrade', (request, socket, head) => {
       if (socket.destroyed) return
 
       webSocketServer.handleUpgrade(request, socket, head, (client) => {
+        console.info('World realtime WebSocket connection accepted.')
+        client.on('error', (error) => {
+          console.error('World realtime WebSocket client error.', error)
+        })
         client.once('close', () => gateway.handleDisconnect(client))
         gateway.handleConnection(client)
       })
