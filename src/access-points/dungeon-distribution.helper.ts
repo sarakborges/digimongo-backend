@@ -47,7 +47,10 @@ function getDungeonCount(poiCount: number): number {
 
 function toDungeonCandidate(row: AccessPointRow): DungeonCandidate {
   const leafCell = S2CellId.fromPoint(
-    S2LatLng.fromDegrees(row.original_latitude, row.original_longitude).toPoint()
+    S2LatLng.fromDegrees(
+      row.original_latitude,
+      row.original_longitude
+    ).toPoint()
   )
 
   return {
