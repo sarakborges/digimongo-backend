@@ -23,6 +23,7 @@ import { DigimonActionDto, RenameDigimonDto } from './dto/player-actions.dto.js'
 import { PlayerStateDto } from './dto/player-state.dto.js'
 import { GameplayActionsService } from './gameplay-actions.service.js'
 import { PlayerFriendsService } from './player-friends.service.js'
+import { PlayerItemsService } from './player-items.service.js'
 import { PlayerTokenGuard } from './player-token.guard.js'
 import { PlayersService } from './players.service.js'
 
@@ -36,7 +37,8 @@ export class PlayersController {
   constructor(
     private readonly players: PlayersService,
     private readonly gameplay: GameplayActionsService,
-    private readonly friends: PlayerFriendsService
+    private readonly friends: PlayerFriendsService,
+    private readonly items: PlayerItemsService
   ) {}
 
   @Get('state')
@@ -51,6 +53,12 @@ export class PlayersController {
   })
   updateState(@Req() request: PlayerRequest, @Body() patch: PlayerStateDto) {
     return this.players.updateState(request.userId, patch)
+  }
+
+  @Get('inventory')
+  @ApiOperation({ summary: 'Carrega o catálogo de itens e o inventário' })
+  getInventory(@Req() request: PlayerRequest) {
+    return this.items.getInventory(request.userId)
   }
 
   @Get('friends')

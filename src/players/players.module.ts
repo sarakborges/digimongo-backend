@@ -7,6 +7,7 @@ import { PlayerDigimonActionsService } from './player-digimon-actions.service.js
 import { GameplayActionsService } from './gameplay-actions.service.js'
 import { PlayerFriendsService } from './player-friends.service.js'
 import { PlayerGameplayRepository } from './player-gameplay.repository.js'
+import { PlayerItemsService } from './player-items.service.js'
 import { PlayerTokenGuard } from './player-token.guard.js'
 import { PlayersController } from './players.controller.js'
 import { PlayersService } from './players.service.js'
@@ -22,6 +23,7 @@ import { PlayersService } from './players.service.js'
     PlayerDigimonActionsService,
     PlayerFriendsService,
     PlayerGameplayRepository,
+    PlayerItemsService,
     PlayerTokenGuard
   ],
   exports: [PlayersService, PlayerTokenGuard]
