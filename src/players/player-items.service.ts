@@ -12,19 +12,19 @@ import { PlayersService } from './players.service.js'
 type ItemCategory = {
   id: string
   name: string
-  sortOrder: number
-  enabled: boolean
+  sortOrder?: number
+  enabled?: boolean
 }
 
 type CatalogItem = {
   id: string
   categoryId: string
   name: string
-  action: string | null
-  actionEnabled: boolean
-  maxQuantity: number | null
-  sortOrder: number
-  enabled: boolean
+  action?: string | null
+  actionEnabled?: boolean
+  maxQuantity?: number | null
+  sortOrder?: number
+  enabled?: boolean
 }
 
 type InventoryRow = {
@@ -56,22 +56,29 @@ export class PlayerItemsService {
       result.rows.map((row) => [row.item_id, Number(row.quantity)])
     )
 
-    const categories = ITEM_CATEGORIES.filter((category) => category.enabled)
-      .sort((first, second) => first.sortOrder - second.sortOrder)
+    const categories = ITEM_CATEGORIES.filter(
+      (category) => category.enabled !== false
+    )
+      .sort(
+        (first, second) => (first.sortOrder ?? 0) - (second.sortOrder ?? 0)
+      )
       .map((category) => ({
         id: category.id,
         name: category.name,
         items: ITEM_CATALOG.filter(
-          (item) => item.enabled && item.categoryId === category.id
+          (item) =>
+            item.enabled !== false && item.categoryId === category.id
         )
-          .sort((first, second) => first.sortOrder - second.sortOrder)
+          .sort(
+            (first, second) => (first.sortOrder ?? 0) - (second.sortOrder ?? 0)
+          )
           .map((item) => ({
             id: item.id,
             name: item.name,
-            action: item.action,
-            actionEnabled: item.actionEnabled,
+            action: item.action ?? null,
+            actionEnabled: item.actionEnabled ?? false,
             quantity: quantities.get(item.id) ?? 0,
-            maxQuantity: item.maxQuantity
+            maxQuantity: item.maxQuantity ?? null
           }))
       }))
 
@@ -104,10 +111,11 @@ export class PlayerItemsService {
       [playerId, itemId]
     )
     const currentQuantity = Number(currentResult.rows[0]?.quantity ?? 0)
+    const maxQuantity = item.maxQuantity ?? null
     const granted =
-      item.maxQuantity === null
+      maxQuantity === null
         ? quantity
-        : Math.min(quantity, Math.max(0, item.maxQuantity - currentQuantity))
+        : Math.min(quantity, Math.max(0, maxQuantity - currentQuantity))
 
     if (granted <= 0) return null
 
@@ -128,7 +136,7 @@ export class PlayerItemsService {
       itemId,
       granted,
       quantity: Number(inventory.quantity),
-      maxQuantity: item.maxQuantity
+      maxQuantity
     }
   }
 }

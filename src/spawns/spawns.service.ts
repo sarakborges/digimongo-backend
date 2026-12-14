@@ -628,7 +628,7 @@ export class SpawnsService {
       }
 
       const profile = profiles.get(point.profile_id)
-      const pool = profile ? wildPools.get(profile.pool_id) : undefined
+      const pool = profile ? wildPools.get(profile.poolId) : undefined
 
       if (!profile || !pool) continue
 

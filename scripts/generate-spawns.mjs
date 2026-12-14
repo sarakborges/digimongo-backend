@@ -790,24 +790,12 @@ async function rebuild(boundary, tiles, state) {
     )
   )
   await mkdir(OUTPUT, { recursive: true })
-  const configurationRef = 'c2bd5dcd140c28ddbcb36bb83ab4bbe4abd8f1a2'
-  const configurationFiles = [
-    'profiles.json',
-    'pools.json',
-    'modifiers.json',
-    'nest-pools.json'
-  ]
+  const configurationDirectory = resolve('src/catalogs/spawns')
+  const configurationFiles = ['profiles.json', 'pools.json', 'modifiers.json']
 
   for (const fileName of configurationFiles) {
-    const sourceUrl =
-      'https://raw.githubusercontent.com/sarakborges/digimongo/' +
-      configurationRef +
-      '/public/data/spawns/' +
-      fileName
-    const configuration = await requestJson(
-      sourceUrl,
-      { headers: { Accept: 'application/json', 'User-Agent': USER_AGENT } },
-      'Configuração ' + fileName
+    const configuration = JSON.parse(
+      await readFile(join(configurationDirectory, fileName), 'utf8')
     )
     await saveJson(join(OUTPUT, fileName), configuration)
   }
@@ -864,8 +852,7 @@ async function rebuild(boundary, tiles, state) {
       nests: 'nests.geojson',
       profiles: 'profiles.json',
       pools: 'pools.json',
-      modifiers: 'modifiers.json',
-      nestPools: 'nest-pools.json'
+      modifiers: 'modifiers.json'
     }
   })
   process.stdout.write(
