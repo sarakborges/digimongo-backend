@@ -185,10 +185,11 @@ O mapa usa uma conexão WebSocket autenticada em `/api/realtime` para presença 
 1. O cliente abre a conexão e envia `{ "type": "authenticate", "accessToken": "..." }`.
 2. Após autenticar, envia `{ "type": "position", "latitude": ..., "longitude": ... }` a cada 5 segundos.
 3. O backend persiste presença quando se passam 15 segundos ou quando o jogador se desloca pelo menos 40 metros (intervalo mínimo de 5 segundos).
-4. O backend recalcula spawns com deslocamento mínimo de 600 metros e intervalo de 10 segundos, ou quando o snapshot chega a 60 segundos de idade.
-5. Quando houver atualização, o backend envia `{ "type": "spawns.snapshot", "instances": [...] }`.
+4. O backend compara as regiões S2 de Access Points (nível 17) e Dungeons (nível 14) com o snapshot em cache da conexão e atualiza as coleções quando a região muda.
+5. Os spawns são atualizados após deslocamento mínimo de 600 metros e intervalo de 10 segundos, ou quando o snapshot chega a 60 segundos de idade.
+6. Quando qualquer coleção muda, o backend envia um único `world.snapshot` contendo `accessPoints`, `dungeons` e `spawns`. As coleções não alteradas são reutilizadas do cache da sessão.
 
-A conexão não substitui os endpoints transacionais: coleta de Access Points, captura, descarte e alterações de jogador continuam usando HTTP autenticado, com suas validações e chaves de idempotência. As células estáticas de Access Points também continuam sendo consultadas por REST e armazenadas no cache IndexedDB do cliente.
+Access Points e Dungeons são obtidos em uma única consulta ao catálogo do PostgreSQL. Dungeons são derivados deterministicamente dos Access Points nas células S2 de nível 14. A conexão não substitui os endpoints transacionais: coleta de Access Points, captura, descarte e alterações de jogador continuam usando HTTP autenticado, com suas validações e chaves de idempotência. Não há mais requests REST separados para carregar os três catálogos.
 
 A Vercel encerra conexões WebSocket ao atingir a duração máxima da Function. O cliente reconecta com backoff e envia a posição atual ao autenticar novamente. A presença e os encontros permanecem no PostgreSQL; nenhum estado durável depende da memória do processo.
 

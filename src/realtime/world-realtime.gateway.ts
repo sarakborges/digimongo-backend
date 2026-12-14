@@ -9,6 +9,7 @@ import {
   type Coordinates
 } from '../location/distance-in-meters.helper.js'
 import { SpawnsService } from '../spawns/spawns.service.js'
+import type { WorldMapCellIds } from '../access-points/world-map-cell.helper.js'
 
 const AUTHENTICATION_TIMEOUT_MS = 10000
 const PRESENCE_REFRESH_INTERVAL_MS = 15000
@@ -28,6 +29,10 @@ type ClientSession = {
   lastPresencePosition: Coordinates | null
   lastSpawnAt: number
   lastSpawnPosition: Coordinates | null
+  lastAccessPointCellSignature: string | null
+  lastDungeonCellSignature: string | null
+  worldMapSnapshot: Awaited<ReturnType<AccessPointsService['findWorldMapSnapshot']>> | null
+  spawnSnapshot: Awaited<ReturnType<SpawnsService['findNearby']>> | null
   pendingPosition: Coordinates | null
   isProcessingPosition: boolean
 }
@@ -88,6 +93,10 @@ export class WorldRealtimeGateway {
       lastPresencePosition: null,
       lastSpawnAt: 0,
       lastSpawnPosition: null,
+      lastAccessPointCellSignature: null,
+      lastDungeonCellSignature: null,
+      worldMapSnapshot: null,
+      spawnSnapshot: null,
       pendingPosition: null,
       isProcessingPosition: false
     }
@@ -210,32 +219,65 @@ export class WorldRealtimeGateway {
     position: Coordinates
   ) {
     const now = Date.now()
+    const cells: WorldMapCellIds = this.accessPoints.getWorldMapCellIds(
+      position.latitude,
+      position.longitude
+    )
+    const accessPointCellSignature = cells.accessPointCellIds.join('|')
+    const dungeonCellSignature = cells.dungeonCellIds.join('|')
+    const shouldRefreshMap =
+      session.worldMapSnapshot === null ||
+      session.lastAccessPointCellSignature !== accessPointCellSignature ||
+      session.lastDungeonCellSignature !== dungeonCellSignature
     const timeSinceLastSpawnRefresh = now - session.lastSpawnAt
     const distanceFromLastSpawnRefresh = session.lastSpawnPosition
       ? getDistanceInMeters(session.lastSpawnPosition, position)
       : Number.POSITIVE_INFINITY
     const shouldRefreshSpawns =
-      session.lastSpawnPosition === null ||
+      session.spawnSnapshot === null ||
       timeSinceLastSpawnRefresh >= SPAWN_REFRESH_MAX_AGE_MS ||
       (timeSinceLastSpawnRefresh >= SPAWN_REFRESH_MIN_INTERVAL_MS &&
         distanceFromLastSpawnRefresh >= SPAWN_REFRESH_MOVEMENT_METERS)
 
     try {
-      if (shouldRefreshSpawns) {
-        const instances = await this.spawns.findNearby(
-          userId,
-          position.latitude,
-          position.longitude,
-          SPAWN_PRELOAD_RADIUS_METERS
-        )
+      const [worldMapSnapshot, spawnSnapshot] = await Promise.all([
+        shouldRefreshMap
+          ? this.accessPoints.findWorldMapSnapshot(cells)
+          : Promise.resolve(null),
+        shouldRefreshSpawns
+          ? this.spawns.findNearby(
+              userId,
+              position.latitude,
+              position.longitude,
+              SPAWN_PRELOAD_RADIUS_METERS
+            )
+          : Promise.resolve(null)
+      ])
 
+      if (worldMapSnapshot) {
+        session.worldMapSnapshot = worldMapSnapshot
+        session.lastAccessPointCellSignature = accessPointCellSignature
+        session.lastDungeonCellSignature = dungeonCellSignature
+      }
+
+      if (spawnSnapshot) {
+        session.spawnSnapshot = spawnSnapshot
         session.lastSpawnAt = now
         session.lastSpawnPosition = position
         session.lastPresenceAt = now
         session.lastPresencePosition = position
+      }
 
-        this.send(client, { type: 'spawns.snapshot', instances })
-        return
+      if (
+        (worldMapSnapshot || spawnSnapshot) &&
+        session.worldMapSnapshot &&
+        session.spawnSnapshot
+      ) {
+        this.send(client, {
+          type: 'world.snapshot',
+          ...session.worldMapSnapshot,
+          spawns: session.spawnSnapshot
+        })
       }
 
       const timeSinceLastPresence = now - session.lastPresenceAt
@@ -243,9 +285,10 @@ export class WorldRealtimeGateway {
         ? getDistanceInMeters(session.lastPresencePosition, position)
         : Number.POSITIVE_INFINITY
       const shouldRefreshPresence =
-        timeSinceLastPresence >= PRESENCE_REFRESH_INTERVAL_MS ||
-        (timeSinceLastPresence >= PRESENCE_REFRESH_MIN_INTERVAL_MS &&
-          distanceFromLastPresence >= PRESENCE_REFRESH_MOVEMENT_METERS)
+        !spawnSnapshot &&
+        (timeSinceLastPresence >= PRESENCE_REFRESH_INTERVAL_MS ||
+          (timeSinceLastPresence >= PRESENCE_REFRESH_MIN_INTERVAL_MS &&
+            distanceFromLastPresence >= PRESENCE_REFRESH_MOVEMENT_METERS))
 
       if (shouldRefreshPresence) {
         await this.accessPoints.recordPlayerPresence(
