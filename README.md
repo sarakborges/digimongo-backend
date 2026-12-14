@@ -178,6 +178,19 @@ A migration inicial está em `src/database/migrations`. Execute
 O banco deve ser PostgreSQL gerenciado ou local. A API não mantém dados no
 filesystem efêmero da Vercel.
 
+## Sincronização de mundo em tempo real
+
+O mapa usa uma conexão WebSocket autenticada em `/api/realtime` para presença e atualização dos encontros:
+
+1. O cliente abre a conexão e envia `{ "type": "authenticate", "accessToken": "..." }`.
+2. Após autenticar, envia `{ "type": "position", "latitude": ..., "longitude": ... }` a cada 15 segundos.
+3. O backend persiste presença e recalcula spawns somente quando o deslocamento, o intervalo mínimo ou a idade do snapshot justificam uma atualização.
+4. Quando houver atualização, o backend envia `{ "type": "spawns.snapshot", "instances": [...] }`.
+
+A conexão não substitui os endpoints transacionais: coleta de Access Points, captura, descarte e alterações de jogador continuam usando HTTP autenticado, com suas validações e chaves de idempotência. As células estáticas de Access Points também continuam sendo consultadas por REST e armazenadas no cache IndexedDB do cliente.
+
+A Vercel encerra conexões WebSocket ao atingir a duração máxima da Function. O cliente reconecta com backoff e envia a posição atual ao autenticar novamente. A presença e os encontros permanecem no PostgreSQL; nenhum estado durável depende da memória do processo.
+
 ## Gameplay e dados do jogador
 
 O backend mantém os encontros naturais e o estado individual de cada jogador:
