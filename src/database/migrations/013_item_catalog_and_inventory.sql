@@ -1,7 +1,3 @@
-DROP TABLE IF EXISTS public.spawn_modifiers;
-DROP TABLE IF EXISTS public.spawn_pools;
-DROP TABLE IF EXISTS public.spawn_profiles;
-
 CREATE TABLE IF NOT EXISTS public.player_inventory (
   player_id UUID NOT NULL REFERENCES public.players(id) ON DELETE CASCADE,
   item_id TEXT NOT NULL,
