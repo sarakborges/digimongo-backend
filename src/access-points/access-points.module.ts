@@ -16,6 +16,7 @@ import { AdminAccessPointsService } from './admin-access-points.service.js'
     AdminAccessPointsService,
     AdminApiKeyGuard,
     PlayerTokenGuard
-  ]
+  ],
+  exports: [AccessPointsService]
 })
 export class AccessPointsModule {}

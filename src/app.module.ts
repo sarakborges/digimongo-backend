@@ -5,6 +5,7 @@ import { AuthModule } from './auth/auth.module.js'
 import { DatabaseModule } from './database/database.module.js'
 import { PlayersModule } from './players/players.module.js'
 import { SpawnsModule } from './spawns/spawns.module.js'
+import { RealtimeModule } from './realtime/realtime.module.js'
 import { HealthController } from './health/health.controller.js'
 
 @Module({
@@ -14,7 +15,8 @@ import { HealthController } from './health/health.controller.js'
     AuthModule,
     AccessPointsModule,
     PlayersModule,
-    SpawnsModule
+    SpawnsModule,
+    RealtimeModule
   ],
   controllers: [HealthController]
 })
