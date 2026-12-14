@@ -90,7 +90,7 @@ const attackEntries: [string, GameplayAttack][] = attackDefinitions.map(
 export const GAMEPLAY_ATTACKS: Record<string, GameplayAttack> =
   Object.fromEntries(attackEntries)
 
-type SpeciesDefinition = [string, string, string | null, string[]]
+type SpeciesDefinition = [string, string, string | string[] | null, string[]]
 
 const speciesDefinitions: SpeciesDefinition[] = [
   ['budmon', 'Budmon', null, ['san-no-awa-fast', 'dokutogetoge']],
@@ -136,7 +136,7 @@ const speciesDefinitions: SpeciesDefinition[] = [
   ['yarmon', 'Yarmon', null, ['paint-splash', 'rolling-black']],
   ['shaomon', 'Shaomon', null, ['charge', 'tummo']],
   ['tsumemon', 'Tsumemon', null, ['kamitsuki', 'nail-scratch']],
-  ['puchimeramon', 'Puchimeramon', null, ['charge', 'chisana-kaendan']],
+  ['puchimeramon', 'Puchimeramon', 'Nightmare Soldiers', ['charge', 'chisana-kaendan']],
   ['pagumon', 'Pagumon', null, ['awa', 'doku-no-awa']],
   ['munmon', 'Munmon', null, ['awa', 'moonlight-bubble']],
   ['kyokyomon', 'Kyokyomon', null, ['tackle-fast', 'metal-straw']],
@@ -144,7 +144,7 @@ const speciesDefinitions: SpeciesDefinition[] = [
   ['furafimon', 'Furafimon', null, ['tackle-fast', 'birdy-head']],
   ['chicchimon', 'Chicchimon', null, ['san-no-awa-fast', 'petit-holy-flare']],
   ['chappumon', 'Chappumon', null, ['awa', 'foam-shower']],
-  ['kapurimon', 'Kapurimon', 'Metal Empire', ['charge', 'howling-hertz']],
+  ['kapurimon', 'Kapurimon', ['Metal Empire', 'Nightmare Soldiers'], ['charge', 'howling-hertz']],
   ['baumon', 'Baumon', null, ['kamitsuki', 'puppy-spark']],
   ['bosamon', 'Bosamon', null, ['tackle-fast', 'mikkomi']],
   ['bibimon', 'Bibimon', null, ['charge', 'minimal-flash']],
@@ -159,7 +159,7 @@ const speciesEntries: [string, GameplaySpecies][] = speciesDefinitions.map(
     {
       id,
       name,
-      fields: field ? [field] : [],
+      fields: Array.isArray(field) ? field : field ? [field] : [],
       attribute: 'None',
       attackIds,
       patternDropChance: 0.05,
