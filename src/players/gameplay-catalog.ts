@@ -60,7 +60,24 @@ const attackDefinitions: AttackDefinition[] = [
   ['smile-fang', 'Smile Fang', 'charged', 'Null', 32, 7.5],
   ['shock-shout', 'Shock Shout', 'charged', 'Electricity', 32, 8],
   ['paint-splash', 'Paint Splash', 'fast', 'Dark', 6, 1.8],
-  ['rolling-black', 'Rolling Black', 'charged', 'Dark', 32, 7.5]
+  ['rolling-black', 'Rolling Black', 'charged', 'Dark', 32, 7.5],
+  ['tummo', 'Tummo', 'charged', 'Null', 34, 8],
+  ['nail-scratch', 'Nail Scratch', 'charged', 'Dark', 34, 8],
+  ['chisana-kaendan', 'Chisana Kaendan', 'charged', 'Fire', 36, 8.5],
+  ['doku-no-awa', 'Doku no Awa', 'charged', 'Plant', 32, 8],
+  ['moonlight-bubble', 'Moonlight Bubble', 'charged', 'Water', 33, 8],
+  ['metal-straw', 'Metal Straw', 'charged', 'Steel', 33, 8],
+  ['shippo-binta', 'Shippo Binta', 'charged', 'Null', 32, 7.5],
+  ['birdy-head', 'Birdy Head', 'charged', 'Wind', 34, 8],
+  ['petit-holy-flare', 'Petit Holy Flare', 'charged', 'Null', 36, 8],
+  ['foam-shower', 'Foam Shower', 'charged', 'Water', 31, 7.5],
+  ['howling-hertz', 'Howling Hertz', 'charged', 'Electricity', 35, 8],
+  ['puppy-spark', 'Puppy Spark', 'charged', 'Electricity', 33, 8],
+  ['mikkomi', 'Mikkomi', 'charged', 'Null', 31, 7.5],
+  ['minimal-flash', 'Minimal Flash', 'charged', 'Electricity', 34, 8],
+  ['chikuchiku-rolling', 'Chikuchiku Rolling', 'charged', 'Null', 36, 8.5],
+  ['zone-pachipachi', 'Zone Pachipachi', 'charged', 'Electricity', 34, 8],
+  ['sakusaku', 'Sakusaku', 'charged', 'Steel', 35, 8]
 ]
 
 const attackEntries: [string, GameplayAttack][] = attackDefinitions.map(
@@ -73,7 +90,7 @@ const attackEntries: [string, GameplayAttack][] = attackDefinitions.map(
 export const GAMEPLAY_ATTACKS: Record<string, GameplayAttack> =
   Object.fromEntries(attackEntries)
 
-type SpeciesDefinition = [string, string, string | null, string[]]
+type SpeciesDefinition = [string, string, string | string[] | null, string[]]
 
 const speciesDefinitions: SpeciesDefinition[] = [
   ['budmon', 'Budmon', null, ['san-no-awa-fast', 'dokutogetoge']],
@@ -116,7 +133,34 @@ const speciesDefinitions: SpeciesDefinition[] = [
   ['tunomon', 'Tunomon', null, ['awa', 'san-no-awa-charged', 'tackle-charged']],
   ['upamon', 'Upamon', 'Deep Savers', ['tackle-fast', 'shock-shout']],
   ['wanyamon', 'Wanyamon', 'Nature Spirits', ['awa', 'smile-fang']],
-  ['yarmon', 'Yarmon', null, ['paint-splash', 'rolling-black']]
+  ['yarmon', 'Yarmon', null, ['paint-splash', 'rolling-black']],
+  ['shaomon', 'Shaomon', null, ['charge', 'tummo']],
+  ['tsumemon', 'Tsumemon', null, ['kamitsuki', 'nail-scratch']],
+  [
+    'puchimeramon',
+    'Puchimeramon',
+    'Nightmare Soldiers',
+    ['charge', 'chisana-kaendan']
+  ],
+  ['pagumon', 'Pagumon', null, ['awa', 'doku-no-awa']],
+  ['munmon', 'Munmon', null, ['awa', 'moonlight-bubble']],
+  ['kyokyomon', 'Kyokyomon', null, ['tackle-fast', 'metal-straw']],
+  ['furimon', 'Furimon', null, ['kamitsuki', 'shippo-binta']],
+  ['furafimon', 'Furafimon', null, ['tackle-fast', 'birdy-head']],
+  ['chicchimon', 'Chicchimon', null, ['san-no-awa-fast', 'petit-holy-flare']],
+  ['chappumon', 'Chappumon', null, ['awa', 'foam-shower']],
+  [
+    'kapurimon',
+    'Kapurimon',
+    ['Metal Empire', 'Nightmare Soldiers'],
+    ['charge', 'howling-hertz']
+  ],
+  ['baumon', 'Baumon', null, ['kamitsuki', 'puppy-spark']],
+  ['bosamon', 'Bosamon', null, ['tackle-fast', 'mikkomi']],
+  ['bibimon', 'Bibimon', null, ['charge', 'minimal-flash']],
+  ['pusurimon', 'Pusurimon', null, ['tackle-fast', 'chikuchiku-rolling']],
+  ['puyoyomon', 'Puyoyomon', null, ['awa', 'zone-pachipachi']],
+  ['sakuttomon', 'Sakuttomon', null, ['kamitsuki', 'sakusaku']]
 ]
 
 const speciesEntries: [string, GameplaySpecies][] = speciesDefinitions.map(
@@ -125,7 +169,7 @@ const speciesEntries: [string, GameplaySpecies][] = speciesDefinitions.map(
     {
       id,
       name,
-      fields: field ? [field] : [],
+      fields: Array.isArray(field) ? field : field ? [field] : [],
       attribute: 'None',
       attackIds,
       patternDropChance: 0.05,

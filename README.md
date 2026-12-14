@@ -189,6 +189,19 @@ O backend mantém os encontros naturais e o estado individual de cada jogador:
 
 O token identifica uma instalação anônima e não representa uma conta recuperável. O frontend mantém somente esse token no `localStorage`; perfil, coleção, Digitamas e estado individual de spawn ficam no PostgreSQL. O backend armazena somente o hash SHA-256 do token.
 
+## Atualizar somente os pools de spawns
+
+Para publicar alterações na composição dos pools sem reimportar spawn points,
+habitats ou nests, use o importador específico:
+
+```bash
+npm run db:import:spawn-pools -- --ref main
+```
+
+O comando lê `public/data/spawns/pools.json` do repositório do frontend e
+atualiza somente as linhas correspondentes em `spawn_pools`. Uma versão
+inferior ou igual à versão já gravada não sobrescreve o pool atual.
+
 ## Importar o mundo de spawns
 
 Após executar as migrations, gere o dataset municipal e importe-o:
