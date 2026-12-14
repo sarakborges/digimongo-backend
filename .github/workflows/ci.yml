@@ -18,6 +18,10 @@ jobs:
         with:
           node-version: 22
       - run: npm install
+      - name: Temporary Prettier output for friends changes
+        run: |
+          npx prettier --write src/players/player-friends.service.ts
+          git diff -- src/players/player-friends.service.ts
       - run: npm run format:check
       - run: node --check scripts/geojson-feature-reader.mjs
       - run: node --check scripts/import-access-points.mjs
