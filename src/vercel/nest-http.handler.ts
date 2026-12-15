@@ -16,15 +16,25 @@ function getApplicationHandler(): Promise<RequestListener> {
       app.useWebSocketAdapter(new WsAdapter(app))
 
       const config = app.get(ConfigService)
-      const allowedOrigins = config
-        .get<string>('FRONTEND_ORIGIN', 'http://localhost:5173')
-        .split(',')
-        .map((origin) => origin.trim())
-        .filter(Boolean)
+      const allowedOrigins = [
+        ...config
+          .get<string>(
+            'FRONTEND_ORIGIN',
+            'http://localhost:5173,https://digimongo.vercel.app'
+          )
+          .split(',')
+          .map((origin) => origin.trim())
+          .filter(Boolean),
+        'https://digimongo.vercel.app'
+      ]
 
       app.setGlobalPrefix('api')
       app.enableCors({
-        origin: allowedOrigins.length ? allowedOrigins : false,
+        origin: [
+          ...allowedOrigins,
+          /^https:\/\/digimongo(?:-[a-z0-9-]+)?\.vercel\.app$/,
+          /^https?:\/\/(?:localhost|127\.0\.0\.1|\[::1\])(?::\d+)?$/
+        ],
         allowedHeaders: [
           'Content-Type',
           'Authorization',

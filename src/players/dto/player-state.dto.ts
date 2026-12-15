@@ -29,7 +29,9 @@ export class PlayerProfilePreferencesDto {
   @IsArray()
   @ArrayUnique()
   @IsString({ each: true })
-  @IsIn(['poi', 'dungeon', 'research', 'quests'], { each: true })
+  @IsIn(['poi', 'dungeon', 'encyclopedia', 'research', 'quests'], {
+    each: true
+  })
   seenPages?: string[]
 
   @ValidateIf((_object, value) => value !== undefined)

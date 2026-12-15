@@ -19,6 +19,7 @@ import {
   createCaptureProfile,
   normalizePlayerDailyStreaks
 } from './gameplay-progression.helper.js'
+import { normalizePlayerProfileStatistics } from './player-profile-statistics.helper.js'
 import {
   asRecord,
   getPlayerCollection,
@@ -107,15 +108,26 @@ export class PlayerCaptureActionsService {
         const currentState = asRecord(player.state)
         const currentSpawnState = getSpawnState(currentState)
         const currentProfile = asRecord(currentState.profile)
+        const normalizedProfile = {
+          ...currentProfile,
+          statistics: normalizePlayerProfileStatistics(
+            currentProfile.statistics
+          ),
+          dailyStreaks: normalizePlayerDailyStreaks(currentProfile.dailyStreaks)
+        }
+        const normalizedState = {
+          ...currentState,
+          profile: normalizedProfile
+        }
+
+        await client.query(
+          'UPDATE players SET state = $2::jsonb, updated_at = NOW() WHERE id = $1',
+          [player.id, JSON.stringify(normalizedState)]
+        )
 
         return {
           ...existing.rows[0].result,
-          profile: {
-            ...currentProfile,
-            dailyStreaks: normalizePlayerDailyStreaks(
-              currentProfile.dailyStreaks
-            )
-          },
+          profile: normalizedProfile,
           spawnExpiresAt: Number(currentSpawnState.dismissed[spawnId]) || 0
         }
       }
