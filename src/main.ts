@@ -5,6 +5,19 @@ import { WsAdapter } from '@nestjs/platform-ws'
 import { DocumentBuilder, SwaggerModule } from '@nestjs/swagger'
 import { AppModule } from './app.module.js'
 
+function isLocalDevelopmentOrigin(origin: string): boolean {
+  try {
+    const url = new URL(origin)
+
+    return (
+      ['localhost', '127.0.0.1', '[::1]'].includes(url.hostname) &&
+      ['http:', 'https:'].includes(url.protocol)
+    )
+  } catch {
+    return false
+  }
+}
+
 async function bootstrap() {
   const app = await NestFactory.create(AppModule)
   app.useWebSocketAdapter(new WsAdapter(app))
@@ -17,7 +30,17 @@ async function bootstrap() {
 
   app.setGlobalPrefix('api')
   app.enableCors({
-    origin: allowedOrigins.length ? allowedOrigins : false,
+    origin: (
+      origin: string | undefined,
+      callback: (error: Error | null, allowed?: boolean) => void
+    ) => {
+      const isAllowed =
+        !origin ||
+        allowedOrigins.includes(origin) ||
+        isLocalDevelopmentOrigin(origin)
+
+      callback(null, isAllowed)
+    },
     allowedHeaders: [
       'Content-Type',
       'Authorization',
