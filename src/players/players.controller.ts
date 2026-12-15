@@ -2,8 +2,8 @@ import {
   Body,
   Controller,
   Get,
-  Headers,
   Header,
+  Headers,
   Param,
   ParseUUIDPipe,
   Patch,
@@ -52,7 +52,8 @@ export class PlayersController {
   @Post('bootstrap')
   @Header('Cache-Control', 'no-store')
   @ApiOperation({
-    summary: 'Carrega em uma única resposta os dados iniciais do jogador e do mundo'
+    summary:
+      'Carrega em uma única resposta os dados iniciais do jogador e do mundo'
   })
   async bootstrap(
     @Req() request: PlayerRequest,
@@ -69,14 +70,20 @@ export class PlayersController {
         this.items.getInventory(request.userId).then(
           (inventory) => ({ inventory, failed: false }),
           (error) => {
-            console.error('Could not load player inventory during bootstrap.', error)
+            console.error(
+              'Could not load player inventory during bootstrap.',
+              error
+            )
             return { inventory: { items: [] }, failed: true }
           }
         ),
         this.friends.getFriends(request.userId).then(
           (friends) => ({ friends, failed: false }),
           (error) => {
-            console.error('Could not load player friends during bootstrap.', error)
+            console.error(
+              'Could not load player friends during bootstrap.',
+              error
+            )
             return { friends: null, failed: true }
           }
         ),
