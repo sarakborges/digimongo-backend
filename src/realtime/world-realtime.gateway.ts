@@ -223,8 +223,7 @@ export class WorldRealtimeGateway {
       session.lastPresencePosition = position
       session.lastSpawnAt = now
       session.lastSpawnPosition = position
-      session.lastAccessPointCellSignature =
-        cells.accessPointCellIds.join('|')
+      session.lastAccessPointCellSignature = cells.accessPointCellIds.join('|')
       session.lastDungeonCellSignature = cells.dungeonCellIds.join('|')
       return
     }
