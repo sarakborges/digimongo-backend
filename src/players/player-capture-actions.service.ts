@@ -15,7 +15,10 @@ import {
   GAMEPLAY_SPECIES,
   type GameplayEncounterData
 } from './gameplay-catalog.js'
-import { createCaptureProfile } from './gameplay-progression.helper.js'
+import {
+  createCaptureProfile,
+  normalizePlayerDailyStreaks
+} from './gameplay-progression.helper.js'
 import {
   asRecord,
   getPlayerCollection,
@@ -101,9 +104,19 @@ export class PlayerCaptureActionsService {
       )
 
       if (existing.rows[0]) {
+        const currentState = asRecord(player.state)
+        const currentSpawnState = getSpawnState(currentState)
+        const currentProfile = asRecord(currentState.profile)
+
         return {
           ...existing.rows[0].result,
-          state: player.state,
+          profile: {
+            ...currentProfile,
+            dailyStreaks: normalizePlayerDailyStreaks(
+              currentProfile.dailyStreaks
+            )
+          },
+          spawnExpiresAt: Number(currentSpawnState.dismissed[spawnId]) || 0,
           replayed: true
         }
       }
@@ -259,7 +272,12 @@ export class PlayerCaptureActionsService {
         [player.id, spawnId, JSON.stringify(result)]
       )
 
-      return { ...result, state: updated.rows[0].state, replayed: false }
+      return {
+        ...result,
+        profile: nextProfile,
+        spawnExpiresAt: new Date(spawn.expires_at).getTime(),
+        replayed: false
+      }
     })
   }
 }
