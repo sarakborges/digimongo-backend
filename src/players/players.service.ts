@@ -1,4 +1,8 @@
-import { Injectable, UnauthorizedException } from '@nestjs/common'
+import {
+  ConflictException,
+  Injectable,
+  UnauthorizedException
+} from '@nestjs/common'
 import { DatabaseService } from '../database/database.service.js'
 import { PlayerStateDto } from './dto/player-state.dto.js'
 
@@ -46,19 +50,32 @@ export class PlayersService {
   async updateState(userId: string, patch: PlayerStateDto) {
     const playerId = await this.ensurePlayer(userId)
     const profilePatch = patch.profile ?? {}
-    const result = await this.database.query<PlayerStateRow>(
-      `UPDATE players
-       SET state = jsonb_set(
-         COALESCE(state, '{}'::jsonb),
-         '{profile}',
-         COALESCE(state->'profile', '{}'::jsonb) || $2::jsonb,
-         true
-       ),
-       updated_at = NOW()
-       WHERE id = $1
-       RETURNING state`,
-      [playerId, JSON.stringify(profilePatch)]
-    )
+    let result
+    try {
+      result = await this.database.query<PlayerStateRow>(
+        `UPDATE players
+         SET state = jsonb_set(
+           COALESCE(state, '{}'::jsonb),
+           '{profile}',
+           COALESCE(state->'profile', '{}'::jsonb) || $2::jsonb,
+           true
+         ),
+         updated_at = NOW()
+         WHERE id = $1
+         RETURNING state`,
+        [playerId, JSON.stringify(profilePatch)]
+      )
+    } catch (error) {
+      const databaseError = error as {
+        code?: string
+        constraint?: string
+      }
+      if (databaseError.code === '23505' &&
+          databaseError.constraint === 'players_profile_name_unique') {
+        throw new ConflictException('Esse nome de jogador já está em uso.')
+      }
+      throw error
+    }
     const player = result.rows[0]
     if (!player) {
       throw new UnauthorizedException('Jogador não encontrado.')

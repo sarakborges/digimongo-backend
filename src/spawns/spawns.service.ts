@@ -5,6 +5,7 @@ import {
   NotFoundException
 } from '@nestjs/common'
 import { DatabaseService } from '../database/database.service.js'
+import { SPAWN_CAPTURE_GRACE_SECONDS } from './spawn.constants.js'
 import spawnModifiersCatalog from '../catalogs/spawns/modifiers.json' with { type: 'json' }
 import spawnPoolsCatalog from '../catalogs/spawns/pools.json' with { type: 'json' }
 import spawnProfilesCatalog from '../catalogs/spawns/profiles.json' with { type: 'json' }
@@ -583,7 +584,8 @@ export class SpawnsService {
 
     const now = Date.now()
     await this.database.query(
-      'DELETE FROM spawn_instances WHERE expires_at <= NOW()'
+      "DELETE FROM spawn_instances WHERE expires_at <= NOW() - ($1::int * INTERVAL '1 second')",
+      [SPAWN_CAPTURE_GRACE_SECONDS]
     )
     const playerId = await this.players.resolvePlayerId(userId)
     const playerStateResult = await this.database.query<{

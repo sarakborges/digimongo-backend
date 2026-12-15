@@ -7,6 +7,7 @@ import {
 } from '@nestjs/common'
 import { randomInt, randomUUID } from 'node:crypto'
 import { DatabaseService } from '../database/database.service.js'
+import { SPAWN_CAPTURE_GRACE_SECONDS } from '../spawns/spawn.constants.js'
 import { getDistanceInMeters } from '../location/distance-in-meters.helper.js'
 import { WORLD_INTERACTION_RADIUS_METERS } from '../location/world-interaction.constants.js'
 import { reverseGeocodeCity } from './reverse-geocode-city.helper.js'
@@ -70,8 +71,9 @@ export class PlayerCaptureActionsService {
          INNER JOIN player_world_presence AS presence
            ON presence.player_id = players.id
           AND presence.recorded_at >= NOW() - INTERVAL '45 seconds'
-         WHERE spawn.id = $2 AND spawn.expires_at > NOW()`,
-        [userId, spawnId]
+         WHERE spawn.id = $2
+           AND spawn.expires_at > NOW() - ($3::int * INTERVAL '1 second')`,
+        [userId, spawnId, SPAWN_CAPTURE_GRACE_SECONDS]
       )
       const preview = spawnPreview.rows[0]
 
@@ -109,9 +111,10 @@ export class PlayerCaptureActionsService {
       const spawnResult = await client.query<SpawnRow>(
         `SELECT id, species_id, latitude, longitude, expires_at, encounter_data
          FROM spawn_instances
-         WHERE id = $1 AND expires_at > NOW()
+         WHERE id = $1
+           AND expires_at > NOW() - ($2::int * INTERVAL '1 second')
          FOR SHARE`,
-        [spawnId]
+        [spawnId, SPAWN_CAPTURE_GRACE_SECONDS]
       )
       const spawn = spawnResult.rows[0]
 
