@@ -91,10 +91,10 @@ export class PlayersController {
 
     return {
       ...state,
-      inventory: inventoryResult.inventory.items,
+      inventory: inventoryResult.inventory,
       inventoryStatus: inventoryResult.failed ? 'error' : 'ready',
       friends: friendsResult.friends,
-      worldSnapshot: {
+      world: {
         ...world,
         spawns
       }
