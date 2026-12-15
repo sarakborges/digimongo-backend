@@ -109,9 +109,17 @@ export class PlayersController {
   }
 
   @Get('state')
-  @ApiOperation({ summary: 'Carrega os dados do jogador autenticado' })
-  getState(@Req() request: PlayerRequest) {
-    return this.players.getState(request.userId)
+  @Header('Cache-Control', 'no-store')
+  @ApiOperation({
+    summary: 'Carrega o estado do jogador e os dados sociais da sessão'
+  })
+  async getState(@Req() request: PlayerRequest) {
+    const [state, friends] = await Promise.all([
+      this.players.getState(request.userId),
+      this.friends.getFriends(request.userId)
+    ])
+
+    return { ...state, friends }
   }
 
   @Patch('state')
