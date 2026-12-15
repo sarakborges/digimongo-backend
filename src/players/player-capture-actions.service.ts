@@ -116,7 +116,7 @@ export class PlayerCaptureActionsService {
               currentProfile.dailyStreaks
             )
           },
-          spawnExpiresAt: Number(currentSpawnState.dismissed[spawnId]) || 0,
+          spawnExpiresAt: Number(currentSpawnState.dismissed[spawnId]) || 0
         }
       }
 
@@ -260,7 +260,7 @@ export class PlayerCaptureActionsService {
         collection: [...getPlayerCollection(currentState), digimon],
         spawnState: { ...spawnState, encounters, dismissed }
       }
-      const updated = await client.query<{ state: Record<string, unknown> }>(
+      await client.query<{ state: Record<string, unknown> }>(
         'UPDATE players SET state = $2::jsonb, updated_at = NOW() WHERE id = $1 RETURNING state',
         [player.id, JSON.stringify(nextState)]
       )
@@ -274,7 +274,7 @@ export class PlayerCaptureActionsService {
       return {
         ...result,
         profile: nextProfile,
-        spawnExpiresAt: new Date(spawn.expires_at).getTime(),
+        spawnExpiresAt: new Date(spawn.expires_at).getTime()
       }
     })
   }
