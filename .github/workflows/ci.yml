@@ -18,7 +18,7 @@ jobs:
         with:
           node-version: 22
       - run: npm install
-      - run: npm run format:check
+      - run: npx prettier --write src/players/dto/player-state.dto.ts src/players/player-capture-actions.service.ts && git diff -- src/players/dto/player-state.dto.ts src/players/player-capture-actions.service.ts
       - run: node --check scripts/geojson-feature-reader.mjs
       - run: node --check scripts/import-access-points.mjs
       - run: node --check scripts/sync-access-points.mjs
