@@ -12,6 +12,42 @@ function asStringArray(value: unknown): string[] {
     : []
 }
 
+type DailyStreak = { lastDate: string; days: number }
+
+function normalizeDailyStreak(value: unknown): DailyStreak {
+  const streak = asRecord(value)
+
+  return {
+    lastDate: typeof streak.lastDate === 'string' ? streak.lastDate : '',
+    days:
+      Number.isSafeInteger(streak.days) && Number(streak.days) >= 0
+        ? Number(streak.days)
+        : 0
+  }
+}
+
+export function normalizePlayerDailyStreaks(value: unknown) {
+  const streaks = asRecord(value)
+
+  return {
+    captures: normalizeDailyStreak(streaks.captures),
+    accessPoints: normalizeDailyStreak(streaks.accessPoints)
+  }
+}
+
+function updateDailyStreaks(
+  currentValue: unknown,
+  activity: 'captures' | 'accessPoints',
+  updatedStreak: DailyStreak
+) {
+  const current = normalizePlayerDailyStreaks(currentValue)
+
+  return {
+    ...current,
+    [activity]: updatedStreak
+  }
+}
+
 function getSaoPauloDateKey(date: Date): string {
   const parts = new Intl.DateTimeFormat('en-CA', {
     timeZone: 'America/Sao_Paulo',
@@ -116,10 +152,11 @@ export function createCaptureProfile(
     discoveredPatterns: patternDiscovered
       ? [...asStringArray(current.discoveredPatterns), speciesId]
       : asStringArray(current.discoveredPatterns),
-    dailyStreaks: {
-      ...asRecord(current.dailyStreaks),
-      captures: dailyProgress.streak
-    },
+    dailyStreaks: updateDailyStreaks(
+      current.dailyStreaks,
+      'captures',
+      dailyProgress.streak
+    ),
     statistics: {
       ...statistics,
       totalDigimonsCaught: (Number(statistics.totalDigimonsCaught) || 0) + 1,
@@ -166,10 +203,11 @@ export function createAccessPointProfile(
       (Number(current.experience) || 0) + 50 + dailyProgress.bonusExperience,
     digitalEnergy:
       (Number(current.digitalEnergy) || 0) + dailyProgress.bonusDigitalEnergy,
-    dailyStreaks: {
-      ...asRecord(current.dailyStreaks),
-      accessPoints: dailyProgress.streak
-    },
+    dailyStreaks: updateDailyStreaks(
+      current.dailyStreaks,
+      'accessPoints',
+      dailyProgress.streak
+    ),
     pointOfInterestCooldowns: {
       ...asRecord(current.pointOfInterestCooldowns),
       [accessPointId]: cooldownUntil

@@ -1,0 +1,1 @@
+export const SPAWN_CAPTURE_GRACE_SECONDS = 5 * 60
