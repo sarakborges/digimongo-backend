@@ -1,3 +1,5 @@
+import { normalizePlayerProfileStatistics } from './player-profile-statistics.helper.js'
+
 type JsonRecord = Record<string, unknown>
 
 function asRecord(value: unknown): JsonRecord {
@@ -110,7 +112,7 @@ export function createCaptureProfile(
   noErrors: boolean
 ) {
   const current = asRecord(currentValue)
-  const statistics = asRecord(current.statistics)
+  const statistics = normalizePlayerProfileStatistics(current.statistics)
   const speciesCaught = asStringArray(statistics.speciesCaught)
   const fieldsCaught = asStringArray(statistics.fieldsCaught)
   const attributesCaught = asStringArray(statistics.attributesCaught)
