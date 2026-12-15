@@ -5,8 +5,8 @@
   },
   "rewrites": [
     {
-      "source": "^/api/(?!realtime$)(.*)$",
-      "destination": "/api?__vercel_route=$1"
+      "source": "/api/:path((?!realtime$).*)",
+      "destination": "/api?__vercel_route=:path"
     }
   ]
 }
