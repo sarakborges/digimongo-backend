@@ -219,12 +219,21 @@ export class WorldRealtimeGateway {
       const now = Date.now()
 
       session.bootstrapSnapshotLoaded = true
-      session.lastPresenceAt = now
-      session.lastPresencePosition = position
+      // The HTTP bootstrap only loads map data. Persist presence through the
+      // normal position pipeline before Access Point collection requests rely
+      // on the database timestamp.
+      session.lastPresenceAt = 0
+      session.lastPresencePosition = null
       session.lastSpawnAt = now
       session.lastSpawnPosition = position
       session.lastAccessPointCellSignature = cells.accessPointCellIds.join('|')
       session.lastDungeonCellSignature = cells.dungeonCellIds.join('|')
+      session.pendingPosition = position
+
+      if (!session.isProcessingPosition) {
+        void this.processPendingPositions(client, session)
+      }
+
       return
     }
 
