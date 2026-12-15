@@ -117,7 +117,6 @@ export class PlayerCaptureActionsService {
             )
           },
           spawnExpiresAt: Number(currentSpawnState.dismissed[spawnId]) || 0,
-          replayed: true
         }
       }
 
@@ -276,7 +275,6 @@ export class PlayerCaptureActionsService {
         ...result,
         profile: nextProfile,
         spawnExpiresAt: new Date(spawn.expires_at).getTime(),
-        replayed: false
       }
     })
   }
