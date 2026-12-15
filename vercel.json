@@ -2,5 +2,11 @@
   "$schema": "https://openapi.vercel.sh/vercel.json",
   "git": {
     "deploymentEnabled": false
-  }
+  },
+  "rewrites": [
+    {
+      "source": "/api/:path((?!realtime$).*)",
+      "destination": "/api?__vercel_route=:path"
+    }
+  ]
 }
