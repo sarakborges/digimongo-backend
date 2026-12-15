@@ -21,9 +21,7 @@ export default function handler(
 
   if (
     segments.length === 0 ||
-    segments.some(
-      (segment) => !segment || segment === '.' || segment === '..'
-    )
+    segments.some((segment) => !segment || segment === '.' || segment === '..')
   ) {
     response.statusCode = 400
     response.end('Invalid API route.')
