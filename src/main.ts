@@ -30,7 +30,10 @@ async function bootstrap() {
 
   app.setGlobalPrefix('api')
   app.enableCors({
-    origin: (origin, callback) => {
+    origin: (
+      origin: string | undefined,
+      callback: (error: Error | null, allowed?: boolean) => void
+    ) => {
       const isAllowed =
         !origin ||
         allowedOrigins.includes(origin) ||
