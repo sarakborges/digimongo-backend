@@ -18,6 +18,8 @@ jobs:
         with:
           node-version: 22
       - run: npm install
+      - name: Print formatted API handler
+        run: npx prettier api/index.ts
       - run: npm run format:check
       - run: node --check scripts/geojson-feature-reader.mjs
       - run: node --check scripts/import-access-points.mjs
