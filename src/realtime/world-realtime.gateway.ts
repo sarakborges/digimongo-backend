@@ -338,7 +338,8 @@ export class WorldRealtimeGateway {
         session.lastPresencePosition = position
       }
 
-      // Do not expose new encounters until the matching player position is persisted.
+      // Do not expose new encounters until the matching player position
+      // is persisted.
       if (
         (worldMapSnapshot || spawnSnapshot) &&
         session.worldMapSnapshot &&
