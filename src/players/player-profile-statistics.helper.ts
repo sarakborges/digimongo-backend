@@ -18,9 +18,7 @@ const EMPTY_PLAYER_PROFILE_STATISTICS: JsonRecord = {
   digimonsComposed: 0
 }
 
-export function normalizePlayerProfileStatistics(
-  value: unknown
-): JsonRecord {
+export function normalizePlayerProfileStatistics(value: unknown): JsonRecord {
   return {
     ...EMPTY_PLAYER_PROFILE_STATISTICS,
     ...asRecord(value)
