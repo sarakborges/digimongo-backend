@@ -3,6 +3,7 @@ import {
   Controller,
   Get,
   Headers,
+  Header,
   Param,
   ParseUUIDPipe,
   Patch,
@@ -16,9 +17,12 @@ import {
   ApiOperation,
   ApiTags
 } from '@nestjs/swagger'
+import { AccessPointsService } from '../access-points/access-points.service.js'
+import { SpawnsService } from '../spawns/spawns.service.js'
 import { CaptureSpawnDto } from './dto/capture-spawn.dto.js'
 import { CollectAccessPointDto } from './dto/collect-access-point.dto.js'
 import { CreateFriendRequestDto } from './dto/create-friend-request.dto.js'
+import { PlayerBootstrapDto } from './dto/player-bootstrap.dto.js'
 import { DigimonActionDto, RenameDigimonDto } from './dto/player-actions.dto.js'
 import { PlayerStateDto } from './dto/player-state.dto.js'
 import { GameplayActionsService } from './gameplay-actions.service.js'
@@ -29,6 +33,8 @@ import { PlayersService } from './players.service.js'
 
 type PlayerRequest = { userId: string }
 
+const SPAWN_PRELOAD_RADIUS_METERS = 1000
+
 @ApiTags('players')
 @Controller('players')
 @UseGuards(PlayerTokenGuard)
@@ -38,8 +44,62 @@ export class PlayersController {
     private readonly players: PlayersService,
     private readonly gameplay: GameplayActionsService,
     private readonly friends: PlayerFriendsService,
-    private readonly items: PlayerItemsService
+    private readonly items: PlayerItemsService,
+    private readonly accessPoints: AccessPointsService,
+    private readonly spawns: SpawnsService
   ) {}
+
+  @Post('bootstrap')
+  @Header('Cache-Control', 'no-store')
+  @ApiOperation({
+    summary: 'Carrega em uma única resposta os dados iniciais do jogador e do mundo'
+  })
+  async bootstrap(
+    @Req() request: PlayerRequest,
+    @Body() body: PlayerBootstrapDto
+  ) {
+    const cells = this.accessPoints.getWorldMapCellIds(
+      body.latitude,
+      body.longitude
+    )
+
+    const [state, inventoryResult, friendsResult, world, spawns] =
+      await Promise.all([
+        this.players.getState(request.userId),
+        this.items.getInventory(request.userId).then(
+          (inventory) => ({ inventory, failed: false }),
+          (error) => {
+            console.error('Could not load player inventory during bootstrap.', error)
+            return { inventory: { items: [] }, failed: true }
+          }
+        ),
+        this.friends.getFriends(request.userId).then(
+          (friends) => ({ friends, failed: false }),
+          (error) => {
+            console.error('Could not load player friends during bootstrap.', error)
+            return { friends: null, failed: true }
+          }
+        ),
+        this.accessPoints.findWorldMapSnapshot(cells),
+        this.spawns.findNearby(
+          request.userId,
+          body.latitude,
+          body.longitude,
+          SPAWN_PRELOAD_RADIUS_METERS
+        )
+      ])
+
+    return {
+      ...state,
+      inventory: inventoryResult.inventory.items,
+      inventoryStatus: inventoryResult.failed ? 'error' : 'ready',
+      friends: friendsResult.friends,
+      worldSnapshot: {
+        ...world,
+        spawns
+      }
+    }
+  }
 
   @Get('state')
   @ApiOperation({ summary: 'Carrega os dados do jogador autenticado' })
