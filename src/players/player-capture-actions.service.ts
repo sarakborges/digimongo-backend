@@ -19,7 +19,9 @@ import {
   createCaptureProfile,
   normalizePlayerDailyStreaks
 } from './gameplay-progression.helper.js'
-import { normalizePlayerProfileStatistics } from './player-profile-statistics.helper.js'
+import {
+  normalizePlayerProfileStatistics
+} from './player-profile-statistics.helper.js'
 import {
   asRecord,
   getPlayerCollection,
