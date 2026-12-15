@@ -9,6 +9,7 @@ import {
   type Coordinates
 } from '../location/distance-in-meters.helper.js'
 import { SpawnsService } from '../spawns/spawns.service.js'
+import { SPAWN_PRELOAD_RADIUS_METERS } from '../spawns/spawn.constants.js'
 import type { WorldMapCellIds } from '../access-points/world-map-cell.helper.js'
 
 const AUTHENTICATION_TIMEOUT_MS = 10000
@@ -18,7 +19,6 @@ const PRESENCE_REFRESH_MOVEMENT_METERS = 40
 const SPAWN_REFRESH_MIN_INTERVAL_MS = 10000
 const SPAWN_REFRESH_MAX_AGE_MS = 60000
 const SPAWN_REFRESH_MOVEMENT_METERS = 600
-const SPAWN_PRELOAD_RADIUS_METERS = 1000
 
 type RealtimeMessage = Record<string, unknown>
 type WorldMapSnapshot = Awaited<
@@ -37,6 +37,7 @@ type ClientSession = {
   lastDungeonCellSignature: string | null
   worldMapSnapshot: WorldMapSnapshot | null
   spawnSnapshot: SpawnSnapshot | null
+  bootstrapSnapshotLoaded: boolean
   pendingPosition: Coordinates | null
   isProcessingPosition: boolean
 }
@@ -102,6 +103,7 @@ export class WorldRealtimeGateway {
       lastDungeonCellSignature: null,
       worldMapSnapshot: null,
       spawnSnapshot: null,
+      bootstrapSnapshotLoaded: false,
       pendingPosition: null,
       isProcessingPosition: false
     }
@@ -202,7 +204,28 @@ export class WorldRealtimeGateway {
     const position = parseCoordinates(payload)
 
     if (!position) {
-      this.send(client, { type: 'error', code: 'INVALID_POSITION' })
+      this.reject(client, 'INVALID_POSITION')
+      return
+    }
+
+    if (
+      payload.bootstrapSnapshotLoaded === true &&
+      !session.bootstrapSnapshotLoaded
+    ) {
+      const cells = this.accessPoints.getWorldMapCellIds(
+        position.latitude,
+        position.longitude
+      )
+      const now = Date.now()
+
+      session.bootstrapSnapshotLoaded = true
+      session.lastPresenceAt = now
+      session.lastPresencePosition = position
+      session.lastSpawnAt = now
+      session.lastSpawnPosition = position
+      session.lastAccessPointCellSignature =
+        cells.accessPointCellIds.join('|')
+      session.lastDungeonCellSignature = cells.dungeonCellIds.join('|')
       return
     }
 
@@ -248,19 +271,23 @@ export class WorldRealtimeGateway {
     )
     const accessPointCellSignature = cells.accessPointCellIds.join('|')
     const dungeonCellSignature = cells.dungeonCellIds.join('|')
-    const shouldRefreshMap =
-      session.worldMapSnapshot === null ||
+    const mapCellsChanged =
       session.lastAccessPointCellSignature !== accessPointCellSignature ||
       session.lastDungeonCellSignature !== dungeonCellSignature
     const timeSinceLastSpawnRefresh = now - session.lastSpawnAt
     const distanceFromLastSpawnRefresh = session.lastSpawnPosition
       ? getDistanceInMeters(session.lastSpawnPosition, position)
       : Number.POSITIVE_INFINITY
-    const shouldRefreshSpawns =
-      session.spawnSnapshot === null ||
+    const spawnRefreshDue =
       timeSinceLastSpawnRefresh >= SPAWN_REFRESH_MAX_AGE_MS ||
       (timeSinceLastSpawnRefresh >= SPAWN_REFRESH_MIN_INTERVAL_MS &&
         distanceFromLastSpawnRefresh >= SPAWN_REFRESH_MOVEMENT_METERS)
+    const shouldRefreshMap = session.bootstrapSnapshotLoaded
+      ? mapCellsChanged || spawnRefreshDue
+      : session.worldMapSnapshot === null || mapCellsChanged
+    const shouldRefreshSpawns = session.bootstrapSnapshotLoaded
+      ? mapCellsChanged || spawnRefreshDue
+      : session.spawnSnapshot === null || spawnRefreshDue
 
     const timeSinceLastPresence = now - session.lastPresenceAt
     const distanceFromLastPresence = session.lastPresencePosition
@@ -311,7 +338,8 @@ export class WorldRealtimeGateway {
         session.lastPresencePosition = position
       }
 
-      // Do not expose new encounters until the matching player position is persisted.
+      // Do not expose new encounters until the matching player position
+      // is persisted.
       if (
         (worldMapSnapshot || spawnSnapshot) &&
         session.worldMapSnapshot &&
