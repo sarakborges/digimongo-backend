@@ -17,7 +17,7 @@ export default function handler(
     return
   }
 
-  const segments = routePath.replace(/^\/+/, '').split('/')
+  const segments = routePath.replace(/^\\/+/, '').split('/')
 
   if (
     segments.length === 0 ||
@@ -30,7 +30,9 @@ export default function handler(
     return
   }
 
-  const apiPath = segments.map((segment) => encodeURIComponent(segment)).join('/')
+  const apiPath = segments
+    .map((segment) => encodeURIComponent(segment))
+    .join('/')
   requestUrl.searchParams.delete('__vercel_route')
   const query = requestUrl.searchParams.toString()
 
