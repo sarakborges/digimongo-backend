@@ -2,6 +2,7 @@ import {
   Body,
   Controller,
   Get,
+  Header,
   Headers,
   Param,
   ParseUUIDPipe,
@@ -16,9 +17,13 @@ import {
   ApiOperation,
   ApiTags
 } from '@nestjs/swagger'
+import { AccessPointsService } from '../access-points/access-points.service.js'
+import { SpawnsService } from '../spawns/spawns.service.js'
+import { SPAWN_PRELOAD_RADIUS_METERS } from '../spawns/spawn.constants.js'
 import { CaptureSpawnDto } from './dto/capture-spawn.dto.js'
 import { CollectAccessPointDto } from './dto/collect-access-point.dto.js'
 import { CreateFriendRequestDto } from './dto/create-friend-request.dto.js'
+import { PlayerBootstrapDto } from './dto/player-bootstrap.dto.js'
 import { DigimonActionDto, RenameDigimonDto } from './dto/player-actions.dto.js'
 import { PlayerStateDto } from './dto/player-state.dto.js'
 import { GameplayActionsService } from './gameplay-actions.service.js'
@@ -38,13 +43,49 @@ export class PlayersController {
     private readonly players: PlayersService,
     private readonly gameplay: GameplayActionsService,
     private readonly friends: PlayerFriendsService,
-    private readonly items: PlayerItemsService
+    private readonly items: PlayerItemsService,
+    private readonly accessPoints: AccessPointsService,
+    private readonly spawns: SpawnsService
   ) {}
 
   @Get('state')
   @ApiOperation({ summary: 'Carrega os dados do jogador autenticado' })
   getState(@Req() request: PlayerRequest) {
     return this.players.getState(request.userId)
+  }
+
+  @Post('bootstrap')
+  @Header('Cache-Control', 'no-store')
+  @ApiOperation({
+    summary: 'Carrega os dados iniciais do jogador e do mundo em uma resposta'
+  })
+  async bootstrap(
+    @Req() request: PlayerRequest,
+    @Body() body: PlayerBootstrapDto
+  ) {
+    const cells = this.accessPoints.getWorldMapCellIds(
+      body.latitude,
+      body.longitude
+    )
+    const [player, inventory, friends, worldMap, spawns] = await Promise.all([
+      this.players.getState(request.userId),
+      this.items.getInventory(request.userId),
+      this.friends.getFriends(request.userId),
+      this.accessPoints.findWorldMapSnapshot(cells),
+      this.spawns.findNearby(
+        request.userId,
+        body.latitude,
+        body.longitude,
+        SPAWN_PRELOAD_RADIUS_METERS
+      )
+    ])
+
+    return {
+      state: player.state,
+      inventory,
+      friends,
+      world: { ...worldMap, spawns }
+    }
   }
 
   @Patch('state')
