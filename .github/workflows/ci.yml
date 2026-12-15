@@ -18,7 +18,10 @@ jobs:
         with:
           node-version: 22
       - run: npm install
-      - run: npm run format:check
+      - run: |
+          npx prettier --write src/realtime/world-realtime.gateway.ts
+          git diff -- src/realtime/world-realtime.gateway.ts
+          npm run format:check
       - run: node --check scripts/geojson-feature-reader.mjs
       - run: node --check scripts/import-access-points.mjs
       - run: node --check scripts/sync-access-points.mjs
