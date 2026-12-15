@@ -208,7 +208,10 @@ export class WorldRealtimeGateway {
       return
     }
 
-    if (payload.bootstrapSnapshotLoaded === true && !session.bootstrapSnapshotLoaded) {
+    if (
+      payload.bootstrapSnapshotLoaded === true &&
+      !session.bootstrapSnapshotLoaded
+    ) {
       const cells = this.accessPoints.getWorldMapCellIds(
         position.latitude,
         position.longitude
