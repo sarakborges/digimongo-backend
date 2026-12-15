@@ -17,7 +17,7 @@ export default function handler(
     return
   }
 
-  const segments = routePath.replace(/^\\/+/, '').split('/')
+  const segments = routePath.replace(/^\/+/, '').split('/')
 
   if (
     segments.length === 0 ||
@@ -36,7 +36,7 @@ export default function handler(
   requestUrl.searchParams.delete('__vercel_route')
   const query = requestUrl.searchParams.toString()
 
-  request.url = `/api/${apiPath}${query ? `?${query}` : ''}`
+  request.url = \`/api/\${apiPath}\${query ? \`?\${query}\` : ''}\`
 
   return nestHttpHandler(request, response)
 }
