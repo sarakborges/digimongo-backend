@@ -9,11 +9,7 @@ import { AdminAccessPointsService } from './admin-access-points.service.js'
 @Module({
   imports: [PlayerCoreModule],
   controllers: [AccessPointsController, AdminAccessPointsController],
-  providers: [
-    AccessPointsService,
-    AdminAccessPointsService,
-    AdminApiKeyGuard
-  ],
+  providers: [AccessPointsService, AdminAccessPointsService, AdminApiKeyGuard],
   exports: [AccessPointsService]
 })
 export class AccessPointsModule {}
