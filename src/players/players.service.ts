@@ -70,8 +70,10 @@ export class PlayersService {
         code?: string
         constraint?: string
       }
-      if (databaseError.code === '23505' &&
-          databaseError.constraint === 'players_profile_name_unique') {
+      if (
+        databaseError.code === '23505' &&
+        databaseError.constraint === 'players_profile_name_unique'
+      ) {
         throw new ConflictException('Esse nome de jogador já está em uso.')
       }
       throw error
