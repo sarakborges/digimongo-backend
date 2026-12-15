@@ -19,7 +19,7 @@ async function bootstrap() {
   app.enableCors({
     origin: [
       ...allowedOrigins,
-      /^https?:\\/\\/(?:localhost|127\\.0\\.0\\.1|\\[::1\\])(?::\\d+)?$/
+      /^https?:\/\/(?:localhost|127\.0\.0\.1|\[::1\])(?::\d+)?$/
     ],
     allowedHeaders: [
       'Content-Type',
