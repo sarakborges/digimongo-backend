@@ -19,9 +19,7 @@ import {
   createCaptureProfile,
   normalizePlayerDailyStreaks
 } from './gameplay-progression.helper.js'
-import {
-  normalizePlayerProfileStatistics
-} from './player-profile-statistics.helper.js'
+import { normalizePlayerProfileStatistics } from './player-profile-statistics.helper.js'
 import {
   asRecord,
   getPlayerCollection,
@@ -115,9 +113,7 @@ export class PlayerCaptureActionsService {
           statistics: normalizePlayerProfileStatistics(
             currentProfile.statistics
           ),
-          dailyStreaks: normalizePlayerDailyStreaks(
-            currentProfile.dailyStreaks
-          )
+          dailyStreaks: normalizePlayerDailyStreaks(currentProfile.dailyStreaks)
         }
         const normalizedState = {
           ...currentState,
