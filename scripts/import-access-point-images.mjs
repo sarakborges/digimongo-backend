@@ -10,8 +10,6 @@ const CACHE_DIR = resolve('.cache/access-point-images')
 const CACHE_PATH = resolve(CACHE_DIR, 'commons-geosearch-cache.json')
 const REVIEW_PATH = resolve(CACHE_DIR, 'commons-geosearch-review.json')
 const MAX_IMAGE_BYTES = 2 * 1024 * 1024
-const LICENSE_PATTERN =
-  /^(?:cc0(?:\s|$)|public domain(?:\s|$)|cc by(?:-sa)?(?:\s|$))/i
 const MIME_EXTENSIONS = {
   'image/jpeg': 'jpg',
   'image/png': 'png',
@@ -24,10 +22,11 @@ const sleep = (milliseconds) =>
 function parseArguments() {
   const options = {
     review: false,
+    discover: false,
     approvedFile: null,
     limit: null,
     offset: 0,
-    radius: 100,
+    radius: 200,
     refresh: false,
     retrySkipped: false,
     dryRun: false,
@@ -38,6 +37,7 @@ function parseArguments() {
     const argument = process.argv[index]
 
     if (argument === '--review') options.review = true
+    else if (argument === '--discover') options.discover = true
     else if (argument === '--refresh') options.refresh = true
     else if (argument === '--retry-skipped') options.retrySkipped = true
     else if (argument === '--dry-run') options.dryRun = true
@@ -66,8 +66,14 @@ function parseArguments() {
     }
   }
 
-  if (options.review && options.approvedFile) {
-    throw new Error('--review e --approved-file não podem ser usados juntos.')
+  if (options.review && options.discover) {
+    throw new Error('--review e --discover não podem ser usados juntos.')
+  }
+
+  if ((options.review || options.discover) && options.approvedFile) {
+    throw new Error(
+      '--review/--discover e --approved-file não podem ser usados juntos.'
+    )
   }
 
   if (
@@ -248,30 +254,6 @@ function getImageMetadata(page) {
   const thumbnailUrl = image.thumburl || image.url
   const pageUrl = image.descriptionurl
 
-  if (!license || !LICENSE_PATTERN.test(license)) {
-    return {
-      usable: false,
-      reason: 'Licença não permitida: ' + (license || 'não informada'),
-      license,
-      licenseUrl,
-      artist,
-      description,
-      pageUrl
-    }
-  }
-
-  if (!artist && !/^(?:cc0|public domain)/i.test(license)) {
-    return {
-      usable: false,
-      reason: 'A licença exige crédito, mas o autor não foi identificado.',
-      license,
-      licenseUrl,
-      artist,
-      description,
-      pageUrl
-    }
-  }
-
   if (!MIME_EXTENSIONS[mime] || !thumbnailUrl) {
     return {
       usable: false,
@@ -305,9 +287,9 @@ function getImageMetadata(page) {
 
   return {
     usable: true,
-    license,
+    license: license || 'Não informada',
     licenseUrl: /^https:\/\//i.test(licenseUrl) ? licenseUrl : null,
-    artist: artist || 'Wikimedia Commons',
+    artist: artist || null,
     description,
     pageUrl,
     thumbnailUrl,
@@ -528,8 +510,15 @@ async function incrementDatabaseVersion(pool) {
   )
 }
 
-async function importOneImage(pool, config, record, title, options) {
-  const metadata = await fetchFileMetadata(title)
+async function importOneImage(
+  pool,
+  config,
+  record,
+  title,
+  options,
+  knownMetadata = null
+) {
+  const metadata = knownMetadata ?? (await fetchFileMetadata(title))
 
   if (!metadata.usable) {
     if (!options.dryRun) {
@@ -565,150 +554,112 @@ async function importOneImage(pool, config, record, title, options) {
   return true
 }
 
-function normalizeText(value) {
-  return String(value ?? '')
-    .normalize('NFD')
-    .replace(/[\u0300-\u036f]/g, '')
-    .toLowerCase()
-    .replace(/[^a-z0-9]+/g, ' ')
-    .trim()
-}
+function distanceMeters(latitudeA, longitudeA, latitudeB, longitudeB) {
+  const radians = (degrees) => (degrees * Math.PI) / 180
+  const earthRadius = 6371000
+  const latitudeDelta = radians(latitudeB - latitudeA)
+  const longitudeDelta = radians(longitudeB - longitudeA)
+  const haversine =
+    Math.sin(latitudeDelta / 2) ** 2 +
+    Math.cos(radians(latitudeA)) *
+      Math.cos(radians(latitudeB)) *
+      Math.sin(longitudeDelta / 2) ** 2
 
-function getAliases(record) {
-  const tags = record.tags ?? {}
-  const aliases = [record.name]
-
-  for (const key of [
-    'official_name',
-    'alt_name',
-    'short_name',
-    'old_name',
-    'loc_name',
-    'brand',
-    'operator',
-    'network'
-  ]) {
-    if (typeof tags[key] === 'string') {
-      aliases.push(...tags[key].split(/[;|]/))
-    }
-  }
-
-  Object.entries(tags).forEach(([key, value]) => {
-    if (key.startsWith('name:') && typeof value === 'string') {
-      aliases.push(value)
-    }
-  })
-
-  return [
-    ...new Set(aliases.map(normalizeText).filter((value) => value.length >= 4))
-  ]
-}
-
-function classifyCandidate(record, candidate) {
-  const metadataText = normalizeText(
-    [
-      candidate.title,
-      candidate.description,
-      ...(candidate.categories ?? [])
-    ].join(' ')
-  )
-  const aliases = getAliases(record)
-  const phraseMatch = aliases.some(
-    (alias) => alias.length >= 5 && metadataText.includes(alias)
-  )
-  const nameTokens = new Set(
-    aliases.flatMap((alias) =>
-      alias.split(' ').filter((token) => token.length >= 4)
-    )
-  )
-  const matchedTokens = [...nameTokens].filter((token) =>
-    metadataText.includes(token)
-  )
-  const category = normalizeText(record.category_value)
-  const categoryMatch = category.length >= 3 && metadataText.includes(category)
-  const distance = Number(candidate.distance)
-  const tags = record.tags ?? {}
-  const street = normalizeText(tags['addr:street'])
-  const houseNumber = normalizeText(tags['addr:housenumber'])
-  const streetMatch = street.length >= 4 && metadataText.includes(street)
-  const numberMatch =
-    houseNumber.length > 0 &&
-    (' ' + metadataText + ' ').includes(' ' + houseNumber + ' ')
-
-  if (streetMatch && houseNumber && numberMatch && distance <= 35) {
-    return 'likely-match'
-  }
-
-  if (streetMatch && houseNumber && !numberMatch) {
-    return 'address-mismatch'
-  }
-
-  if (
-    (phraseMatch && distance <= 100) ||
-    (matchedTokens.length >= 2 && distance <= 50) ||
-    (matchedTokens.length === 1 && categoryMatch && distance <= 25)
-  ) {
-    return 'likely-match'
-  }
-
-  if (phraseMatch || matchedTokens.length > 0 || streetMatch) {
-    return 'manual-review'
-  }
-
-  return 'no-name-match'
+  return 2 * earthRadius * Math.asin(Math.sqrt(haversine))
 }
 
 async function loadCache() {
   try {
-    return JSON.parse(await readFile(CACHE_PATH, 'utf8'))
+    const cache = JSON.parse(await readFile(CACHE_PATH, 'utf8'))
+
+    // Rebuild cached file metadata once after changing the import policy.
+    if (cache.metadataPolicy !== 2) {
+      cache.metadata = {}
+      cache.metadataPolicy = 2
+    }
+
+    return cache
   } catch {
-    return { geosearch: {}, metadata: {} }
+    return { geosearch: {}, metadata: {}, metadataPolicy: 2 }
   }
 }
-
 async function saveCache(cache) {
   await mkdir(dirname(CACHE_PATH), { recursive: true })
   await writeFile(CACHE_PATH, JSON.stringify(cache, null, 2) + '\n')
 }
 
 async function fetchNearbyFiles(record, radius, cache, options) {
-  const cacheKey = record.id + ':' + radius
+  const latitudeStep = 0.0022
+  const longitudeStep = 0.00255
+  const latitudeIndex = Math.floor(Number(record.latitude) / latitudeStep)
+  const longitudeIndex = Math.floor(Number(record.longitude) / longitudeStep)
+  const centerLatitude = (latitudeIndex + 0.5) * latitudeStep
+  const centerLongitude = (longitudeIndex + 0.5) * longitudeStep
+  const latitudeOffset = (latitudeStep * 111320) / 2
+  const longitudeOffset =
+    (longitudeStep *
+      111320 *
+      Math.cos((Number(record.latitude) * Math.PI) / 180)) /
+    2
+  const margin = Math.ceil(Math.hypot(latitudeOffset, longitudeOffset) + 5)
+  const searchRadius = Math.min(10000, radius + margin)
+  const cacheKey = 'grid:' + latitudeIndex + ':' + longitudeIndex + ':' + radius
   const cached = cache.geosearch[cacheKey]
   const cacheIsFresh =
     cached &&
     Date.now() - Date.parse(cached.fetchedAt) < 30 * 24 * 60 * 60 * 1000
 
-  if (cacheIsFresh && !options.refresh) return cached.items
+  let items = cached?.items
+  const queryExecuted = !cacheIsFresh || options.refresh
+  if (queryExecuted) {
+    const result = await commonsApi(
+      {
+        list: 'geosearch',
+        gscoord: centerLatitude + '|' + centerLongitude,
+        gsradius: searchRadius,
+        gsnamespace: 6,
+        gslimit: 500
+      },
+      'Busca geográfica no Wikimedia Commons'
+    )
 
-  const result = await commonsApi(
-    {
-      list: 'geosearch',
-      gscoord: record.latitude + '|' + record.longitude,
-      gsradius: radius,
-      gsnamespace: 6,
-      gslimit: 10
-    },
-    'Busca geográfica no Wikimedia Commons'
-  )
+    items = (result.query?.geosearch ?? []).map((item) => ({
+      title: item.title,
+      latitude: item.lat,
+      longitude: item.lon
+    }))
 
-  const items = (result.query?.geosearch ?? []).map((item) => ({
-    title: item.title,
-    latitude: item.lat,
-    longitude: item.lon,
-    distance: item.dist
-  }))
-
-  cache.geosearch[cacheKey] = {
-    fetchedAt: new Date().toISOString(),
-    items
+    cache.geosearch[cacheKey] = {
+      fetchedAt: new Date().toISOString(),
+      items,
+      truncated: items.length >= 500
+    }
+    await sleep(options.delayMs)
   }
-  await saveCache(cache)
-  return items
+
+  const candidates = (items ?? [])
+    .map((item) => ({
+      ...item,
+      geosearchTruncated: Boolean(cache.geosearch[cacheKey]?.truncated),
+      distance: distanceMeters(
+        Number(record.latitude),
+        Number(record.longitude),
+        Number(item.latitude),
+        Number(item.longitude)
+      )
+    }))
+    .filter((item) => Number.isFinite(item.distance) && item.distance <= radius)
+    .sort((first, second) => first.distance - second.distance)
+  candidates.queryExecuted = queryExecuted
+  return candidates
 }
 
 async function fetchReviewMetadata(titles, cache, options) {
   const missing = titles.filter(
-    (title) => !cache.metadata[title] || options.refresh
+    (title) =>
+      !cache.metadata[title] ||
+      (cache.metadata[title].usable && !cache.metadata[title].extension) ||
+      options.refresh
   )
 
   for (let offset = 0; offset < missing.length; offset += 40) {
@@ -738,6 +689,7 @@ async function fetchReviewMetadata(titles, cache, options) {
         pageUrl: metadata?.pageUrl ?? null,
         thumbnailUrl: metadata?.thumbnailUrl ?? null,
         mime: metadata?.mime ?? null,
+        extension: metadata?.extension ?? null,
         categories: (page.categories ?? []).map((item) =>
           item.title.replace(/^Category:/i, '')
         )
@@ -752,28 +704,36 @@ async function fetchReviewMetadata(titles, cache, options) {
 }
 
 async function generateReview(pool, options) {
-  const limit = options.limit ?? 20
-  const result = await pool.query(
-    `WITH candidates AS (
-       SELECT id, name, category, category_value, latitude, longitude, tags,
-              ROW_NUMBER() OVER (
-                PARTITION BY category ORDER BY md5(id)
-              ) AS category_rank
-       FROM access_points
-       WHERE image_url IS NULL
-     )
-     SELECT id, name, category, category_value, latitude, longitude, tags
-     FROM candidates
-     ORDER BY category_rank, category, id
-     LIMIT $1 OFFSET $2`,
-    [limit, options.offset]
-  )
+  const values = []
+  let query = `
+    WITH candidates AS (
+      SELECT id, name, category, category_value, latitude, longitude, tags,
+             ROW_NUMBER() OVER (
+               PARTITION BY category ORDER BY md5(id)
+             ) AS category_rank
+      FROM access_points
+      WHERE image_url IS NULL
+    )
+    SELECT id, name, category, category_value, latitude, longitude, tags
+    FROM candidates
+    ORDER BY category_rank, category, id`
 
+  if (options.limit !== null) {
+    values.push(options.limit)
+    query += ' LIMIT $' + values.length
+  }
+  if (options.offset > 0) {
+    values.push(options.offset)
+    query += ' OFFSET $' + values.length
+  }
+
+  const result = await pool.query(query, values)
   const cache = await loadCache()
-  const records = result.rows
   const discovered = []
+  let geosearchQueries = 0
 
-  for (const record of records) {
+  for (let index = 0; index < result.rows.length; index += 1) {
+    const record = result.rows[index]
     const candidates = await fetchNearbyFiles(
       record,
       options.radius,
@@ -781,8 +741,23 @@ async function generateReview(pool, options) {
       options
     )
     discovered.push({ record, candidates })
-    await sleep(options.delayMs)
+    if (candidates.queryExecuted) geosearchQueries += 1
+
+    if (geosearchQueries > 0 && geosearchQueries % 25 === 0) {
+      await saveCache(cache)
+    }
+    if ((index + 1) % 50 === 0) {
+      process.stdout.write(
+        'Busca Commons: ' +
+          (index + 1) +
+          '/' +
+          result.rows.length +
+          ' Access Points.\n'
+      )
+    }
   }
+
+  await saveCache(cache)
 
   const titles = [
     ...new Set(
@@ -791,79 +766,122 @@ async function generateReview(pool, options) {
   ]
   const metadata = await fetchReviewMetadata(titles, cache, options)
   const items = discovered.map(({ record, candidates }) => ({
-    accessPoint: {
-      id: record.id,
-      name: record.name,
-      category: record.category,
-      categoryValue: record.category_value,
-      coordinates: [record.longitude, record.latitude]
-    },
+    record,
     candidates: candidates
       .map((candidate) => {
         const detail = metadata[candidate.title] ?? {}
         return {
           ...detail,
+          title: detail.title ?? candidate.title,
+          latitude: candidate.latitude,
+          longitude: candidate.longitude,
           distance: candidate.distance,
-          match: classifyCandidate(record, {
-            ...detail,
-            ...candidate,
-            categories: detail.categories ?? []
-          })
+          geosearchTruncated: candidate.geosearchTruncated
         }
       })
-      .sort((first, second) => {
-        const order = {
-          'likely-match': 0,
-          'manual-review': 1,
-          'address-mismatch': 2,
-          'no-name-match': 3
-        }
-        return (
-          order[first.match] - order[second.match] ||
-          first.distance - second.distance
-        )
-      })
+      .sort((first, second) => first.distance - second.distance)
   }))
+
+  const proposals = items.flatMap(({ record, candidates }) => {
+    const firstAvailableImage = candidates.find(
+      (candidate) =>
+        candidate.usable &&
+        candidate.thumbnailUrl &&
+        candidate.mime &&
+        candidate.extension
+    )
+
+    return firstAvailableImage
+      ? [{ record, candidate: firstAvailableImage }]
+      : []
+  })
+  const selectedById = new Map(
+    proposals.map(({ record, candidate }) => [record.id, candidate])
+  )
+  const automaticIds = new Set(selectedById.keys())
+
+  let importSummary = { imported: 0, skipped: 0, failed: 0 }
+  if (options.discover && proposals.length > 0) {
+    const automaticRecords = proposals.map(({ record, candidate }) => ({
+      ...record,
+      commonsTitle: candidate.title,
+      commonsMetadata: candidate,
+      source: 'commons-geosearch'
+    }))
+    importSummary = await importRecords(
+      pool,
+      automaticRecords,
+      options,
+      'commons-geosearch'
+    )
+  }
+
+  const reportItems = items.map(({ record, candidates }) => {
+    const selected = selectedById.get(record.id)
+
+    return {
+      accessPoint: {
+        id: record.id,
+        name: record.name,
+        category: record.category,
+        categoryValue: record.category_value,
+        coordinates: [record.longitude, record.latitude]
+      },
+      selectedImage: selected?.title ?? null,
+      selectedDistance: selected?.distance ?? null,
+      candidates: candidates.slice(0, 8)
+    }
+  })
 
   const report = {
     generatedAt: new Date().toISOString(),
     radiusMeters: options.radius,
     offset: options.offset,
-    limit,
-    automaticImport: false,
-    note: 'Candidatas geográficas exigem aprovação manual. Nenhuma imagem foi associada automaticamente.',
-    items
+    limit: options.limit,
+    automaticImport: options.discover
+      ? {
+          proposed: proposals.length,
+          imported: importSummary.imported,
+          skipped: importSummary.skipped,
+          failed: importSummary.failed,
+          dryRun: options.dryRun
+        }
+      : false,
+    note: 'A busca cobre todos os Access Points sem imagem, salvo quando --limit é informado. Para cada ponto, seleciona a primeira imagem utilizável do Wikimedia Commons por proximidade. Não exige correspondência por nome nem revisão manual; os metadados de licença e autoria são preservados quando disponíveis.',
+    items: reportItems
   }
 
   await mkdir(CACHE_DIR, { recursive: true })
   await writeFile(REVIEW_PATH, JSON.stringify(report, null, 2) + '\n')
 
-  const likely = items.reduce(
-    (sum, item) =>
-      sum +
-      item.candidates.filter((candidate) => candidate.match === 'likely-match')
-        .length,
-    0
-  )
-  const manual = items.reduce(
-    (sum, item) =>
-      sum +
-      item.candidates.filter((candidate) => candidate.match === 'manual-review')
-        .length,
-    0
-  )
+  const automatic = proposals.length
+  const withoutMatch = items.length - automaticIds.size
 
   process.stdout.write(
     'Relatório salvo em ' +
       REVIEW_PATH +
-      '. Access Points: ' +
+      '. Access Points analisados: ' +
       items.length +
-      '; candidatas likely-match: ' +
-      likely +
-      '; candidatas para revisão: ' +
-      manual +
+      '; imagens selecionadas: ' +
+      automatic +
+      '; sem imagem encontrada: ' +
+      withoutMatch +
       '.\n'
   )
+
+  if (options.discover) {
+    process.stdout.write(
+      'Importação automática: ' +
+        importSummary.imported +
+        ' importadas; ' +
+        importSummary.skipped +
+        ' ignoradas; ' +
+        importSummary.failed +
+        ' falhas.' +
+        (options.dryRun ? ' (simulação)' : '') +
+        '\n'
+    )
+  }
 }
 
 async function importTaggedImages(pool, options) {
@@ -931,7 +949,7 @@ async function importApprovedImages(pool, options) {
 async function importRecords(pool, records, options, source) {
   if (records.length === 0) {
     process.stdout.write('Nenhuma imagem elegível encontrada.\n')
-    return
+    return { imported: 0, skipped: 0, failed: 0 }
   }
 
   const config = options.dryRun ? null : getStorageConfig()
@@ -963,7 +981,8 @@ async function importRecords(pool, records, options, source) {
         config,
         { ...record, source },
         title,
-        options
+        options,
+        record.commonsMetadata ?? null
       )
       if (succeeded) imported += 1
       else skipped += 1
@@ -999,6 +1018,8 @@ async function importRecords(pool, records, options, source) {
   if (options.dryRun) {
     process.stdout.write('Dry-run: nenhuma imagem foi enviada ou registrada.\n')
   }
+
+  return { imported, skipped, failed }
 }
 
 async function main() {
@@ -1006,7 +1027,7 @@ async function main() {
   const pool = getDatabasePool()
 
   try {
-    if (options.review) {
+    if (options.review || options.discover) {
       await generateReview(pool, options)
       return
     }
