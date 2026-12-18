@@ -5,7 +5,7 @@ import {
   NotFoundException
 } from '@nestjs/common'
 import { DatabaseService } from '../database/database.service.js'
-import { WorldRealtimeGateway } from '../realtime/world-realtime.gateway.js'
+import { WorldRealtimeRegistry } from '../realtime/world-realtime-registry.service.js'
 import { PlayersService } from './players.service.js'
 
 type FriendCodeRow = { id: string; auth_user_id: string | null }
@@ -34,7 +34,7 @@ export class PlayerFriendsService {
   constructor(
     private readonly database: DatabaseService,
     private readonly players: PlayersService,
-    private readonly realtime: WorldRealtimeGateway
+    private readonly realtime: WorldRealtimeRegistry
   ) {}
 
   async getFriends(userId: string): Promise<FriendState> {
