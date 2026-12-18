@@ -2,6 +2,7 @@ import { Module } from '@nestjs/common'
 import { AccessPointsModule } from '../access-points/access-points.module.js'
 import { AuthModule } from '../auth/auth.module.js'
 import { RealtimeModule } from '../realtime/realtime.module.js'
+import { PlayerFriendsModule } from './player-friends.module.js'
 import { SpawnsModule } from '../spawns/spawns.module.js'
 import { PlayerCoreModule } from './player-core.module.js'
 import { PlayerTokenGuard } from './player-token.guard.js'
@@ -19,6 +20,7 @@ import { PlayersController } from './players.controller.js'
     AccessPointsModule,
     AuthModule,
     PlayerCoreModule,
+    PlayerFriendsModule,
     RealtimeModule,
     SpawnsModule
   ],

@@ -1,8 +1,15 @@
-import { Injectable, Logger } from '@nestjs/common'
+import {
+  BadRequestException,
+  HttpException,
+  Injectable,
+  Logger
+} from '@nestjs/common'
 import { WebSocketGateway } from '@nestjs/websockets'
 import { WebSocket, type RawData } from 'ws'
 
 import { AuthService } from '../auth/auth.service.js'
+import { PlayerFriendsService } from '../players/player-friends.service.js'
+import { WorldRealtimeRegistry } from './world-realtime-registry.service.js'
 import { AccessPointsService } from '../access-points/access-points.service.js'
 import {
   getDistanceInMeters,
@@ -81,12 +88,13 @@ function messageText(data: RawData): string {
 export class WorldRealtimeGateway {
   private readonly logger = new Logger(WorldRealtimeGateway.name)
   private readonly sessions = new WeakMap<WebSocket, ClientSession>()
-  private readonly clientsByUserId = new Map<string, Set<WebSocket>>()
 
   constructor(
     private readonly auth: AuthService,
     private readonly accessPoints: AccessPointsService,
-    private readonly spawns: SpawnsService
+    private readonly spawns: SpawnsService,
+    private readonly friends: PlayerFriendsService,
+    private readonly realtime: WorldRealtimeRegistry
   ) {}
 
   handleConnection(client: WebSocket) {
@@ -123,19 +131,10 @@ export class WorldRealtimeGateway {
     }
 
     if (session?.userId) {
-      const clients = this.clientsByUserId.get(session.userId)
-      clients?.delete(client)
-      if (clients?.size === 0) this.clientsByUserId.delete(session.userId)
+      this.realtime.removeClient(session.userId, client)
     }
 
     this.sessions.delete(client)
-  }
-
-  sendToUser(userId: string, payload: Record<string, unknown>) {
-    const clients = this.clientsByUserId.get(userId)
-    if (!clients) return
-
-    clients.forEach((client) => this.send(client, payload))
   }
 
   private async handleMessage(client: WebSocket, data: RawData) {
@@ -173,10 +172,7 @@ export class WorldRealtimeGateway {
         if (client.readyState !== WebSocket.OPEN) return
 
         session.userId = user.id
-        const clients =
-          this.clientsByUserId.get(user.id) ?? new Set<WebSocket>()
-        clients.add(client)
-        this.clientsByUserId.set(user.id, clients)
+        this.realtime.addClient(user.id, client)
 
         if (session.authenticationTimeout) {
           clearTimeout(session.authenticationTimeout)
@@ -193,6 +189,11 @@ export class WorldRealtimeGateway {
 
     if (payload.type === 'ping') {
       this.send(client, { type: 'pong' })
+      return
+    }
+
+    if (payload.type === 'friends.action') {
+      await this.handleFriendsAction(client, session, payload)
       return
     }
 
@@ -241,6 +242,116 @@ export class WorldRealtimeGateway {
 
     if (!session.isProcessingPosition) {
       void this.processPendingPositions(client, session)
+    }
+  }
+
+  private async handleFriendsAction(
+    client: WebSocket,
+    session: ClientSession,
+    payload: RealtimeMessage
+  ) {
+    const actionId = payload.actionId
+    const userId = session.userId
+
+    if (
+      typeof actionId !== 'string' ||
+      !actionId.trim() ||
+      actionId.length > 80 ||
+      !userId
+    ) {
+      this.send(client, {
+        type: 'friends.action.error',
+        actionId: typeof actionId === 'string' ? actionId : '',
+        code: 'INVALID_ACTION',
+        message: 'Ação de amigos inválida.'
+      })
+      return
+    }
+
+    try {
+      let friends
+
+      switch (payload.action) {
+        case 'list':
+          friends = await this.friends.getFriends(userId)
+          break
+        case 'send':
+          if (typeof payload.friendCode !== 'string') {
+            throw new BadRequestException('Friend Code inválido.')
+          }
+          friends = await this.friends.sendRequest(userId, payload.friendCode)
+          break
+        case 'accept':
+        case 'reject':
+        case 'cancel': {
+          if (
+            typeof payload.requestId !== 'string' ||
+            !/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(
+              payload.requestId
+            )
+          ) {
+            throw new BadRequestException('Solicitação inválida.')
+          }
+
+          if (payload.action === 'accept') {
+            friends = await this.friends.acceptRequest(
+              userId,
+              payload.requestId
+            )
+          } else if (payload.action === 'reject') {
+            friends = await this.friends.rejectRequest(
+              userId,
+              payload.requestId
+            )
+          } else {
+            friends = await this.friends.cancelRequest(
+              userId,
+              payload.requestId
+            )
+          }
+          break
+        }
+        default:
+          throw new BadRequestException('Ação de amigos não reconhecida.')
+      }
+
+      this.send(client, {
+        type: 'friends.action.result',
+        actionId,
+        friends
+      })
+    } catch (error) {
+      let code = 'FRIENDS_ACTION_FAILED'
+      let message = 'Não foi possível atualizar a lista de amigos.'
+
+      if (error instanceof HttpException) {
+        code = 'HTTP_' + error.getStatus()
+        const response = error.getResponse()
+        if (typeof response === 'string') {
+          message = response
+        } else if (isRecord(response)) {
+          const responseMessage = response.message
+          if (typeof responseMessage === 'string') {
+            message = responseMessage
+          } else if (Array.isArray(responseMessage)) {
+            message = responseMessage
+              .filter((value): value is string => typeof value === 'string')
+              .join(' ')
+          }
+        }
+      } else {
+        this.logger.error(
+          'Could not process a player friends realtime action.',
+          error instanceof Error ? error.stack : undefined
+        )
+      }
+
+      this.send(client, {
+        type: 'friends.action.error',
+        actionId,
+        code,
+        message
+      })
     }
   }
 
