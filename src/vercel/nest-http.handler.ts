@@ -1,19 +1,17 @@
 import { ValidationPipe } from '@nestjs/common'
 import { ConfigService } from '@nestjs/config'
 import { NestFactory } from '@nestjs/core'
-import { WsAdapter } from '@nestjs/platform-ws'
 import { DocumentBuilder, SwaggerModule } from '@nestjs/swagger'
 import type { RequestListener } from 'node:http'
 
-import { AppModule } from '../app.module.js'
+import { HttpApiModule } from '../http-api.module.js'
 
 let applicationHandlerPromise: Promise<RequestListener> | null = null
 
 function getApplicationHandler(): Promise<RequestListener> {
   if (!applicationHandlerPromise) {
     applicationHandlerPromise = (async () => {
-      const app = await NestFactory.create(AppModule)
-      app.useWebSocketAdapter(new WsAdapter(app))
+      const app = await NestFactory.create(HttpApiModule)
 
       const config = app.get(ConfigService)
       const allowedOrigins = [
