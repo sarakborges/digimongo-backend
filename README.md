@@ -49,69 +49,61 @@ com a barra codificada como `%2F` em chamadas HTTP.
 
 ## Sincronização de Access Points com OpenStreetMap
 
-O sincronizador que antes ficava no frontend agora roda neste repositório. Ele consulta o catálogo Geofabrik, baixa os extratos regionais PBF, extrai os objetos OSM relevantes, gera um GeoJSON local em `.cache/pois-import/` e importa os registros no PostgreSQL. Os arquivos de dados não são enviados ao GitHub.
+O sincronizador consulta diretamente o OpenStreetMap para o município de Porto Alegre
+(relação administrativa OSM `242397`). As consultas à Overpass API são divididas em
+áreas menores; os resultados são filtrados pelo limite municipal e gravados
+diretamente no PostgreSQL. Nenhum GeoJSON é gerado. As respostas brutas da Overpass
+API ficam em `.cache/pois-import/overpass/` para permitir retomar execuções.
 
-Liste as regiões disponíveis:
-
-```bash
-npm run db:sync:access-points -- --list-regions
-```
-
-Faça primeiro uma simulação limitada a uma região:
-
-```bash
-npm run db:sync:access-points -- --region ID_DA_REGIAO --max-regions 1 --dry-run
-```
-
-Para importar de verdade, configure `DATABASE_URL` e `DATABASE_SSL` no `.env` do backend e execute o mesmo comando sem `--dry-run`:
+Configure `DATABASE_URL` e, quando necessário, `DATABASE_SSL` no `.env` do backend.
+Simule a importação antes de gravar:
 
 ```bash
-npm run db:sync:access-points -- --region ID_DA_REGIAO --max-regions 1
+npm run db:sync:access-points -- --dry-run
 ```
 
-O estado de cada região fica salvo em `.cache/pois-import/state.json`. Execuções seguintes continuam pelas regiões pendentes; `--reimport-region <id>` força a extração novamente. O importador faz upsert por ID OSM e incrementa a versão global após a transação. Não use substituição global para sincronizar uma região.
+Para importar:
 
-Opções adicionais: `--refresh-index` atualiza o catálogo Geofabrik; `--no-import` gera somente o GeoJSON local; `--max-regions <n>` limita a quantidade de extratos processados por execução.
+```bash
+npm run db:sync:access-points
+```
 
-Quando as variáveis `SUPABASE_URL` e `SUPABASE_SECRET_KEY` estiverem configuradas, a sincronização também executa a importação de imagens após gravar os Access Points. Use `--skip-images` para pular essa etapa. O processo automático importa apenas arquivos do Wikimedia Commons explicitamente vinculados pelas tags OSM `wikimedia_commons` ou `image`.
+Use `--refresh` para ignorar o cache das consultas Overpass, `--batch-size <n>`
+para ajustar os lotes e `--skip-images` para pular a etapa de imagens. A opção
+`--replace` remove todos os Access Points atuais antes da gravação dos registros
+de Porto Alegre; é destrutiva e deve ser usada somente quando a tabela inteira
+precisar ser substituída pelo conjunto municipal.
 
 ## Imagens dos Access Points
 
-As imagens aprovadas são copiadas para o bucket público `digimongo-access-point-images` do projeto Supabase compartilhado com o Nexus2. O sincronizador cria o bucket se ainda não existir. São aceitas imagens JPEG, PNG e WebP de até 2 MB, com licença CC0, domínio público, CC BY ou CC BY-SA e os metadados de autoria/licença são mantidos no banco. A versão global do banco é incrementada quando uma imagem é atualizada, invalidando o cache local do mapa.
+As imagens encontradas são armazenadas no bucket público
+`digimongo-access-point-images` do Supabase. Configure `SUPABASE_URL` e uma chave
+de servidor de Storage no `.env` (`SUPABASE_STORAGE_SECRET_KEY`,
+`SUPABASE_SECRET_KEY` ou `SUPABASE_SERVICE_ROLE_KEY`). Nunca exponha essas chaves
+no frontend.
 
-Configure no backend:
+O importador preserva metadados de autoria e licença disponíveis no Wikimedia
+Commons, mas não exige uma licença específica como condição para encontrar ou
+associar uma imagem. A mesma imagem pode ser reutilizada em mais de um Access Point.
+Formatos aceitos: JPEG, PNG e WebP, com limite de 2 MB.
 
-- `SUPABASE_URL`: URL do projeto Supabase do Nexus2 (`https://ndluvfaexfdbhwnwooip.supabase.co`), onde está o bucket compartilhado.
-- `SUPABASE_STORAGE_SECRET_KEY`: chave secreta de servidor do projeto Nexus2, com permissão para enviar arquivos ao Storage. `SUPABASE_SECRET_KEY` e `SUPABASE_SERVICE_ROLE_KEY` continuam aceitas como alternativas legadas. Nunca exponha essa chave no frontend.
+Para descobrir e importar automaticamente imagens próximas de todos os Access
+Points sem imagem:
 
-O PostgreSQL dos Access Points continua separado: `DATABASE_URL` aponta para o banco do Digimongo; somente o Storage de imagens usa o projeto Nexus2.
+```bash
+npm run db:import:access-point-images -- --discover
+```
 
-Para encontrar fotos georreferenciadas próximas, gere um relatório de revisão. A busca usa uma amostra distribuída por categoria, com 20 Access Points e raio padrão de 100 metros:
+Para gerar um relatório de revisão:
 
 ```bash
 npm run db:import:access-point-images -- --review
 ```
 
-O relatório e o cache ficam em `.cache/access-point-images/`. Continue a amostra com `--offset 20`, aumente a amostra com `--limit 50` ou ajuste o raio com `--radius 150`. O cache de busca expira em 30 dias; use `--refresh` para consultar novamente.
-
-Candidatas encontradas apenas por proximidade **não são associadas automaticamente**. Para aprovar uma imagem, crie um JSON com os pares revisados:
-
-```json
-[
-  {
-    "accessPointId": "node/123",
-    "commonsTitle": "File:Nome da imagem.jpg"
-  }
-]
-```
-
-Importe somente as aprovações:
-
-```bash
-npm run db:import:access-point-images -- --approved-file .cache/access-point-images/approved.json
-```
-
-Use `--dry-run` para validar licenças e metadados sem enviar arquivos. A opção `--retry-skipped` reavalia imagens anteriormente ignoradas. Imagens sem licença permitida, sem crédito exigido ou em formato não suportado não são armazenadas.
+A busca usa raio padrão de 200 metros e percorre todos os registros elegíveis.
+Use `--limit <n>` e `--offset <n>` para processar uma parte, `--radius <metros>`
+para ajustar o raio e `--refresh` para ignorar o cache. Os arquivos de cache e
+relatório ficam em `.cache/access-point-images/`.
 
 ## Importação manual de GeoJSON
 
