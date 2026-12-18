@@ -554,10 +554,6 @@ async function importOneImage(
   return true
 }
 
-
-
-
-
 function distanceMeters(latitudeA, longitudeA, latitudeB, longitudeB) {
   const radians = (degrees) => (degrees * Math.PI) / 180
   const earthRadius = 6371000
@@ -607,8 +603,7 @@ async function fetchNearbyFiles(record, radius, cache, options) {
     2
   const margin = Math.ceil(Math.hypot(latitudeOffset, longitudeOffset) + 5)
   const searchRadius = Math.min(10000, radius + margin)
-  const cacheKey =
-    'grid:' + latitudeIndex + ':' + longitudeIndex + ':' + radius
+  const cacheKey = 'grid:' + latitudeIndex + ':' + longitudeIndex + ':' + radius
   const cached = cache.geosearch[cacheKey]
   const cacheIsFresh =
     cached &&
@@ -653,15 +648,11 @@ async function fetchNearbyFiles(record, radius, cache, options) {
         Number(item.longitude)
       )
     }))
-    .filter(
-      (item) =>
-        Number.isFinite(item.distance) && item.distance <= radius
-    )
+    .filter((item) => Number.isFinite(item.distance) && item.distance <= radius)
     .sort((first, second) => first.distance - second.distance)
   candidates.queryExecuted = queryExecuted
   return candidates
 }
-
 
 async function fetchReviewMetadata(titles, cache, options) {
   const missing = titles.filter(
@@ -791,7 +782,6 @@ async function generateReview(pool, options) {
       .sort((first, second) => first.distance - second.distance)
   }))
 
-
   const proposals = items.flatMap(({ record, candidates }) => {
     const firstAvailableImage = candidates.find(
       (candidate) =>
@@ -826,9 +816,6 @@ async function generateReview(pool, options) {
     )
   }
 
-
-
-
   const reportItems = items.map(({ record, candidates }) => {
     const selected = selectedById.get(record.id)
 
@@ -860,8 +847,7 @@ async function generateReview(pool, options) {
           dryRun: options.dryRun
         }
       : false,
-    note:
-      'A busca cobre todos os Access Points sem imagem, salvo quando --limit é informado. Para cada ponto, seleciona a primeira imagem utilizável do Wikimedia Commons por proximidade. Não exige correspondência por nome nem revisão manual; os metadados de licença e autoria são preservados quando disponíveis.',
+    note: 'A busca cobre todos os Access Points sem imagem, salvo quando --limit é informado. Para cada ponto, seleciona a primeira imagem utilizável do Wikimedia Commons por proximidade. Não exige correspondência por nome nem revisão manual; os metadados de licença e autoria são preservados quando disponíveis.',
     items: reportItems
   }
 
@@ -883,7 +869,6 @@ async function generateReview(pool, options) {
       '.\n'
   )
 
-
   if (options.discover) {
     process.stdout.write(
       'Importação automática: ' +
@@ -898,7 +883,6 @@ async function generateReview(pool, options) {
     )
   }
 }
-
 
 async function importTaggedImages(pool, options) {
   const statusValues = options.retrySkipped
@@ -1037,7 +1021,6 @@ async function importRecords(pool, records, options, source) {
 
   return { imported, skipped, failed }
 }
-
 
 async function main() {
   const options = parseArguments()
