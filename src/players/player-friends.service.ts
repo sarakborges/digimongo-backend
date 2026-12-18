@@ -9,7 +9,7 @@ import { WorldRealtimeRegistry } from '../realtime/world-realtime-registry.servi
 import { PlayersService } from './players.service.js'
 
 type FriendCodeRow = { id: string; auth_user_id: string | null }
-type FriendRow = { name: string; friend_code: string }
+type FriendRow = { id: string; name: string; friend_code: string }
 type RequestRow = {
   id: string
   name: string
@@ -51,6 +51,7 @@ export class PlayerFriendsService {
 
     const friendsResult = await this.database.query<FriendRow>(
       `SELECT
+         request.id,
          COALESCE(NULLIF(other.state #>> '{profile,name}', ''), 'Unknown Player') AS name,
          other.friend_code
        FROM player_friend_requests request
@@ -93,6 +94,7 @@ export class PlayerFriendsService {
     return {
       friendCode,
       friends: friendsResult.rows.map((friend) => ({
+        id: friend.id,
         name: friend.name,
         friendCode: friend.friend_code
       })),
@@ -203,6 +205,36 @@ export class PlayerFriendsService {
     await this.notifyByPlayerId(request.recipient_id, {
       type: 'friends.request.cancelled'
     })
+
+    return this.getFriends(userId)
+  }
+
+  async removeFriend(userId: string, friendshipId: string) {
+    const playerId = await this.players.resolvePlayerId(userId)
+    const result = await this.database.query<{
+      requester_id: string
+      recipient_id: string
+    }>(
+      `UPDATE player_friend_requests
+       SET status = 'cancelled', updated_at = NOW()
+       WHERE id = $1
+         AND status = 'accepted'
+         AND (requester_id = $2 OR recipient_id = $2)
+       RETURNING requester_id, recipient_id`,
+      [friendshipId, playerId]
+    )
+    const friendship = result.rows[0]
+
+    if (!friendship) {
+      throw new NotFoundException('Amizade não encontrada ou já removida.')
+    }
+
+    const otherPlayerId =
+      friendship.requester_id === playerId
+        ? friendship.recipient_id
+        : friendship.requester_id
+
+    await this.notifyByPlayerId(otherPlayerId, { type: 'friends.removed' })
 
     return this.getFriends(userId)
   }
