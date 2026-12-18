@@ -71,7 +71,9 @@ function parseArguments() {
   }
 
   if ((options.review || options.discover) && options.approvedFile) {
-    throw new Error('--review/--discover e --approved-file não podem ser usados juntos.')
+    throw new Error(
+      '--review/--discover e --approved-file não podem ser usados juntos.'
+    )
   }
 
   if (
@@ -755,7 +757,11 @@ async function generateReview(pool, options) {
     }
     if ((index + 1) % 50 === 0) {
       process.stdout.write(
-        'Busca Commons: ' + (index + 1) + '/' + result.rows.length + ' Access Points.\n'
+        'Busca Commons: ' +
+          (index + 1) +
+          '/' +
+          result.rows.length +
+          ' Access Points.\n'
       )
     }
   }
