@@ -294,11 +294,20 @@ export class WorldRealtimeGateway {
           }
 
           if (payload.action === 'accept') {
-            friends = await this.friends.acceptRequest(userId, payload.requestId)
+            friends = await this.friends.acceptRequest(
+              userId,
+              payload.requestId
+            )
           } else if (payload.action === 'reject') {
-            friends = await this.friends.rejectRequest(userId, payload.requestId)
+            friends = await this.friends.rejectRequest(
+              userId,
+              payload.requestId
+            )
           } else {
-            friends = await this.friends.cancelRequest(userId, payload.requestId)
+            friends = await this.friends.cancelRequest(
+              userId,
+              payload.requestId
+            )
           }
           break
         }
