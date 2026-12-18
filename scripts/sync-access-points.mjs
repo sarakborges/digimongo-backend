@@ -90,10 +90,7 @@ function parseArguments() {
 async function requestJson(url, options, label) {
   for (let attempt = 1; attempt <= 3; attempt += 1) {
     const controller = new AbortController()
-    const timeout = setTimeout(
-      () => controller.abort(),
-      REQUEST_TIMEOUT_MS
-    )
+    const timeout = setTimeout(() => controller.abort(), REQUEST_TIMEOUT_MS)
     let error
     let retryAfter = 0
 
@@ -237,7 +234,7 @@ function pointInRing(point, ring) {
     const second = ring[previous]
 
     if (
-      (first[1] > latitude) !== (second[1] > latitude) &&
+      first[1] > latitude !== second[1] > latitude &&
       longitude <
         ((second[0] - first[0]) * (latitude - first[1])) /
           (second[1] - first[1]) +
@@ -335,9 +332,7 @@ function splitTile(tile) {
 
 function overpassQuery(tile) {
   const box = `${tile.south},${tile.west},${tile.north},${tile.east}`
-  const selectors = CATEGORY_KEYS.map(
-    (key) => `nwr["${key}"]["name"](${box});`
-  )
+  const selectors = CATEGORY_KEYS.map((key) => `nwr["${key}"]["name"](${box});`)
 
   return `[out:json][timeout:60];(\n${selectors.join('\n')}\n);out center qt;`
 }
@@ -563,8 +558,7 @@ function separateNearbyPoints(features) {
 
     for (let offsetX = -1; offsetX <= 1; offsetX += 1) {
       for (let offsetY = -1; offsetY <= 1; offsetY += 1) {
-        const nearby =
-          grid.get(`${cellX + offsetX}:${cellY + offsetY}`) ?? []
+        const nearby = grid.get(`${cellX + offsetX}:${cellY + offsetY}`) ?? []
 
         for (const nearbyIndex of nearby) {
           const candidate = points[nearbyIndex]
