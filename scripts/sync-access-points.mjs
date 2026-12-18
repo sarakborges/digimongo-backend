@@ -3,7 +3,10 @@ import { spawnSync } from 'node:child_process'
 import { mkdir, readFile, rename, writeFile } from 'node:fs/promises'
 import { join, resolve } from 'node:path'
 import { Pool } from 'pg'
-import { buildInsertQuery, toDatabaseRecord } from './access-point-record.helper.mjs'
+import {
+  buildInsertQuery,
+  toDatabaseRecord
+} from './access-point-record.helper.mjs'
 
 const REGION = { id: 'porto-alegre', name: 'Porto Alegre', relationId: 242397 }
 const USER_AGENT =
@@ -225,7 +228,11 @@ function pointInRing(point, ring) {
   const [longitude, latitude] = point
   let inside = false
 
-  for (let index = 0, previous = ring.length - 1; index < ring.length; previous = index++) {
+  for (
+    let index = 0, previous = ring.length - 1;
+    index < ring.length;
+    previous = index++
+  ) {
     const first = ring[index]
     const second = ring[previous]
 
@@ -378,7 +385,9 @@ async function fetchTile(tile, refresh) {
     } catch (error) {
       lastError = error
       if (isCapacityError(error)) capacityError = error
-      process.stderr.write(`Área ${tile.id}: ${url} falhou — ${error.message}\n`)
+      process.stderr.write(
+        `Área ${tile.id}: ${url} falhou — ${error.message}\n`
+      )
 
       if (
         error.status !== undefined &&
@@ -763,7 +772,9 @@ async function main() {
   )
 
   if (records.length === 0) {
-    throw new Error('Nenhum Access Point válido foi encontrado em Porto Alegre.')
+    throw new Error(
+      'Nenhum Access Point válido foi encontrado em Porto Alegre.'
+    )
   }
 
   if (options.dryRun) {
