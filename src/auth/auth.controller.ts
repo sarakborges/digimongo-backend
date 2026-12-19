@@ -14,7 +14,7 @@ class CredentialsDto {
 
 class RefreshDto {
   @IsString()
-  @MinLength(20)
+  @MinLength(12)
   refreshToken!: string
 }
 
