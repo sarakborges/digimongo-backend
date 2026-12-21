@@ -1,0 +1,247 @@
+import { randomUUID } from 'node:crypto'
+import {
+  BadRequestException,
+  ConflictException,
+  Injectable,
+  NotFoundException
+} from '@nestjs/common'
+import type { PoolClient } from 'pg'
+
+import { DatabaseService } from '../database/database.service.js'
+import { PlayersService } from './players.service.js'
+
+const MAX_PLAYER_DIGITAMAS = 9
+const GIFT_REWARDS = {
+  experience: 100,
+  digitalEnergy: 10,
+  digitamas: 1
+}
+
+type FriendGiftRow = {
+  id: string
+  rewards: {
+    experience: number
+    digitalEnergy: number
+    digitamas: number
+  }
+}
+
+type PlayerStateRow = {
+  state: Record<string, unknown>
+}
+
+function asRecord(value: unknown): Record<string, unknown> {
+  return typeof value === 'object' && value !== null && !Array.isArray(value)
+    ? (value as Record<string, unknown>)
+    : {}
+}
+
+@Injectable()
+export class PlayerFriendGiftsService {
+  constructor(
+    private readonly database: DatabaseService,
+    private readonly players: PlayersService
+  ) {}
+
+  async getFriendProfile(userId: string, friendId: string) {
+    const viewerId = await this.players.resolvePlayerId(userId)
+    this.assertDifferentPlayers(viewerId, friendId)
+
+    const result = await this.database.query<{
+      id: string
+      name: string
+      gift_count: number
+      gift_status: 'none' | 'sent' | 'received'
+    }>(
+      "SELECT friend.id, COALESCE(NULLIF(friend.state #>> '{profile,name}', ''), 'Unknown Player') AS name, COALESCE((SELECT inventory.quantity FROM player_inventory inventory WHERE inventory.player_id = $1 AND inventory.item_id = 'gift'), 0) AS gift_count, CASE WHEN EXISTS (SELECT 1 FROM player_friend_gifts gift WHERE gift.sender_id = friend.id AND gift.recipient_id = $1 AND gift.status = 'pending') THEN 'received' WHEN EXISTS (SELECT 1 FROM player_friend_gifts gift WHERE gift.sender_id = $1 AND gift.recipient_id = friend.id AND gift.status = 'pending') THEN 'sent' ELSE 'none' END AS gift_status FROM player_friend_requests friendship JOIN players friend ON friend.id = $2 WHERE friendship.status = 'accepted' AND LEAST(friendship.requester_id, friendship.recipient_id) = LEAST($1::uuid, $2::uuid) AND GREATEST(friendship.requester_id, friendship.recipient_id) = GREATEST($1::uuid, $2::uuid) LIMIT 1",
+      [viewerId, friendId]
+    )
+    const profile = result.rows[0]
+
+    if (!profile) throw new NotFoundException('Amigo não encontrado.')
+
+    return {
+      id: profile.id,
+      name: profile.name,
+      giftCount: Number(profile.gift_count),
+      giftStatus: profile.gift_status
+    }
+  }
+
+  async sendGift(userId: string, recipientId: string) {
+    const senderId = await this.players.resolvePlayerId(userId)
+    this.assertDifferentPlayers(senderId, recipientId)
+
+    return this.database.transaction(async (client) => {
+      await this.lockPlayers(client, senderId, recipientId)
+      await this.assertFriendship(client, senderId, recipientId)
+      await this.assertNoPendingGift(client, senderId, recipientId)
+      await this.assertDailyLimit(client, senderId, recipientId)
+
+      const stock = await client.query<{ quantity: number }>(
+        "UPDATE player_inventory SET quantity = quantity - 1, updated_at = NOW() WHERE player_id = $1 AND item_id = 'gift' AND quantity > 0 RETURNING quantity",
+        [senderId]
+      )
+      const remaining = Number(stock.rows[0]?.quantity ?? -1)
+
+      if (remaining < 0) {
+        throw new BadRequestException('Você não possui gifts para enviar.')
+      }
+
+      if (remaining === 0) {
+        await client.query(
+          "DELETE FROM player_inventory WHERE player_id = $1 AND item_id = 'gift' AND quantity = 0",
+          [senderId]
+        )
+      }
+
+      try {
+        await client.query(
+          'INSERT INTO player_friend_gifts (sender_id, recipient_id, rewards) VALUES ($1, $2, $3::jsonb)',
+          [senderId, recipientId, JSON.stringify(GIFT_REWARDS)]
+        )
+      } catch (error) {
+        if ((error as { code?: string }).code === '23505') {
+          throw new ConflictException(
+            'Já existe um gift pendente ou enviado hoje para este amigo.'
+          )
+        }
+        throw error
+      }
+
+      return { giftCount: remaining }
+    })
+  }
+
+  async openGift(userId: string, senderId: string) {
+    const recipientId = await this.players.resolvePlayerId(userId)
+    this.assertDifferentPlayers(senderId, recipientId)
+
+    return this.database.transaction(async (client) => {
+      await this.lockPlayers(client, senderId, recipientId)
+      await this.assertFriendship(client, senderId, recipientId)
+
+      const giftResult = await client.query<FriendGiftRow>(
+        "SELECT id, rewards FROM player_friend_gifts WHERE sender_id = $1 AND recipient_id = $2 AND status = 'pending' FOR UPDATE",
+        [senderId, recipientId]
+      )
+      const gift = giftResult.rows[0]
+
+      if (!gift) throw new NotFoundException('Não há gift pendente para abrir.')
+
+      const playerResult = await client.query<PlayerStateRow>(
+        'SELECT state FROM players WHERE id = $1 FOR UPDATE',
+        [recipientId]
+      )
+      const currentState = asRecord(playerResult.rows[0]?.state)
+      const currentProfile = asRecord(currentState.profile)
+      const currentDigitamas = Array.isArray(currentState.digitamas)
+        ? currentState.digitamas
+        : []
+      const rewards = {
+        experience: Number(gift.rewards.experience) || 0,
+        digitalEnergy: Number(gift.rewards.digitalEnergy) || 0,
+        digitamas: Number(gift.rewards.digitamas) || 0
+      }
+      const digitamaCount =
+        currentDigitamas.length < MAX_PLAYER_DIGITAMAS && rewards.digitamas > 0
+          ? 1
+          : 0
+      const now = Date.now()
+      const nextState = {
+        ...currentState,
+        profile: {
+          ...currentProfile,
+          experience:
+            (Number(currentProfile.experience) || 0) + rewards.experience,
+          digitalEnergy:
+            (Number(currentProfile.digitalEnergy) || 0) +
+            rewards.digitalEnergy
+        },
+        digitamas:
+          digitamaCount > 0
+            ? [...currentDigitamas, { id: randomUUID(), foundAt: now }]
+            : currentDigitamas
+      }
+
+      await client.query(
+        'UPDATE players SET state = $2::jsonb, updated_at = NOW() WHERE id = $1',
+        [recipientId, JSON.stringify(nextState)]
+      )
+      await client.query(
+        "UPDATE player_friend_gifts SET status = 'opened', opened_at = NOW() WHERE id = $1",
+        [gift.id]
+      )
+
+      return {
+        state: nextState,
+        rewards: {
+          experience: rewards.experience,
+          digitalEnergy: rewards.digitalEnergy,
+          digitamas: digitamaCount
+        }
+      }
+    })
+  }
+
+  private assertDifferentPlayers(firstId: string, secondId: string) {
+    if (firstId === secondId) {
+      throw new BadRequestException('Não é possível enviar gifts para si mesmo.')
+    }
+  }
+
+  private async lockPlayers(
+    client: PoolClient,
+    firstId: string,
+    secondId: string
+  ) {
+    await client.query(
+      'SELECT id FROM players WHERE id = ANY($1::uuid[]) ORDER BY id FOR UPDATE',
+      [[firstId, secondId]]
+    )
+  }
+
+  private async assertFriendship(
+    client: PoolClient,
+    firstId: string,
+    secondId: string
+  ) {
+    const result = await client.query(
+      "SELECT id FROM player_friend_requests WHERE status = 'accepted' AND LEAST(requester_id, recipient_id) = LEAST($1::uuid, $2::uuid) AND GREATEST(requester_id, recipient_id) = GREATEST($1::uuid, $2::uuid) FOR SHARE",
+      [firstId, secondId]
+    )
+    if (!result.rows[0]) {
+      throw new NotFoundException('Amizade não encontrada.')
+    }
+  }
+
+  private async assertNoPendingGift(
+    client: PoolClient,
+    senderId: string,
+    recipientId: string
+  ) {
+    const result = await client.query(
+      "SELECT id FROM player_friend_gifts WHERE status = 'pending' AND LEAST(sender_id, recipient_id) = LEAST($1::uuid, $2::uuid) AND GREATEST(sender_id, recipient_id) = GREATEST($1::uuid, $2::uuid) LIMIT 1",
+      [senderId, recipientId]
+    )
+    if (result.rows[0]) {
+      throw new ConflictException(
+        'Este amigo ainda possui um gift pendente para abrir.'
+      )
+    }
+  }
+
+  private async assertDailyLimit(
+    client: PoolClient,
+    senderId: string,
+    recipientId: string
+  ) {
+    const result = await client.query(
+      "SELECT id FROM player_friend_gifts WHERE sent_on = (NOW() AT TIME ZONE 'America/Sao_Paulo')::DATE AND LEAST(sender_id, recipient_id) = LEAST($1::uuid, $2::uuid) AND GREATEST(sender_id, recipient_id) = GREATEST($1::uuid, $2::uuid) LIMIT 1",
+      [senderId, recipientId]
+    )
+    if (result.rows[0]) {
+      throw new ConflictException('Você já enviou um gift para este amigo hoje.')
+    }
+  }
+}

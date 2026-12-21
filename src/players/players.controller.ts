@@ -27,6 +27,7 @@ import { DigimonActionDto, RenameDigimonDto } from './dto/player-actions.dto.js'
 import { PlayerStateDto } from './dto/player-state.dto.js'
 import { GameplayActionsService } from './gameplay-actions.service.js'
 import { PlayerFriendsService } from './player-friends.service.js'
+import { PlayerFriendGiftsService } from './player-friend-gifts.service.js'
 import { PlayerItemsService } from './player-items.service.js'
 import { PlayerTokenGuard } from './player-token.guard.js'
 import { PlayersService } from './players.service.js'
@@ -44,6 +45,7 @@ export class PlayersController {
     private readonly players: PlayersService,
     private readonly gameplay: GameplayActionsService,
     private readonly friends: PlayerFriendsService,
+    private readonly friendGifts: PlayerFriendGiftsService,
     private readonly items: PlayerItemsService,
     private readonly accessPoints: AccessPointsService,
     private readonly spawns: SpawnsService
@@ -140,6 +142,34 @@ export class PlayersController {
   @ApiOperation({ summary: 'Carrega amigos e solicitações do jogador' })
   getFriends(@Req() request: PlayerRequest) {
     return this.friends.getFriends(request.userId)
+  }
+
+  @Get('friends/:friendId/profile')
+  @Header('Cache-Control', 'no-store')
+  @ApiOperation({ summary: 'Carrega os dados públicos de um amigo' })
+  getFriendProfile(
+    @Req() request: PlayerRequest,
+    @Param('friendId', new ParseUUIDPipe()) friendId: string
+  ) {
+    return this.friendGifts.getFriendProfile(request.userId, friendId)
+  }
+
+  @Post('friends/:friendId/gifts')
+  @ApiOperation({ summary: 'Envia um gift pendente para um amigo' })
+  sendFriendGift(
+    @Req() request: PlayerRequest,
+    @Param('friendId', new ParseUUIDPipe()) friendId: string
+  ) {
+    return this.friendGifts.sendGift(request.userId, friendId)
+  }
+
+  @Post('friends/:friendId/gifts/open')
+  @ApiOperation({ summary: 'Abre um gift recebido e concede suas recompensas' })
+  openFriendGift(
+    @Req() request: PlayerRequest,
+    @Param('friendId', new ParseUUIDPipe()) friendId: string
+  ) {
+    return this.friendGifts.openGift(request.userId, friendId)
   }
 
   @Post('friends/requests')
