@@ -51,9 +51,9 @@ export class PlayerFriendGiftsService {
       id: string
       name: string
       gift_count: number
-      gift_status: 'none' | 'sent' | 'received'
+      gift_status: 'none' | 'sent' | 'received' | 'sent-today'
     }>(
-      "SELECT friend.id, COALESCE(NULLIF(friend.state #>> '{profile,name}', ''), 'Unknown Player') AS name, COALESCE((SELECT inventory.quantity FROM player_inventory inventory WHERE inventory.player_id = $1 AND inventory.item_id = 'gift'), 0) AS gift_count, CASE WHEN EXISTS (SELECT 1 FROM player_friend_gifts gift WHERE gift.sender_id = friend.id AND gift.recipient_id = $1 AND gift.status = 'pending') THEN 'received' WHEN EXISTS (SELECT 1 FROM player_friend_gifts gift WHERE gift.sender_id = $1 AND gift.recipient_id = friend.id AND gift.status = 'pending') THEN 'sent' ELSE 'none' END AS gift_status FROM player_friend_requests friendship JOIN players friend ON friend.id = $2 WHERE friendship.status = 'accepted' AND LEAST(friendship.requester_id, friendship.recipient_id) = LEAST($1::uuid, $2::uuid) AND GREATEST(friendship.requester_id, friendship.recipient_id) = GREATEST($1::uuid, $2::uuid) LIMIT 1",
+      "SELECT friend.id, COALESCE(NULLIF(friend.state #>> '{profile,name}', ''), 'Unknown Player') AS name, COALESCE((SELECT inventory.quantity FROM player_inventory inventory WHERE inventory.player_id = $1 AND inventory.item_id = 'gift'), 0) AS gift_count, CASE WHEN EXISTS (SELECT 1 FROM player_friend_gifts gift WHERE gift.sender_id = friend.id AND gift.recipient_id = $1 AND gift.status = 'pending') THEN 'received' WHEN EXISTS (SELECT 1 FROM player_friend_gifts gift WHERE gift.sender_id = $1 AND gift.recipient_id = friend.id AND gift.status = 'pending') THEN 'sent' WHEN EXISTS (SELECT 1 FROM player_friend_gifts gift WHERE LEAST(gift.sender_id, gift.recipient_id) = LEAST($1::uuid, friend.id) AND GREATEST(gift.sender_id, gift.recipient_id) = GREATEST($1::uuid, friend.id) AND gift.sent_on = (NOW() AT TIME ZONE 'America/Sao_Paulo')::DATE) THEN 'sent-today' ELSE 'none' END AS gift_status FROM player_friend_requests friendship JOIN players friend ON friend.id = $2 WHERE friendship.status = 'accepted' AND LEAST(friendship.requester_id, friendship.recipient_id) = LEAST($1::uuid, $2::uuid) AND GREATEST(friendship.requester_id, friendship.recipient_id) = GREATEST($1::uuid, $2::uuid) LIMIT 1",
       [viewerId, friendId]
     )
     const profile = result.rows[0]
@@ -186,7 +186,9 @@ export class PlayerFriendGiftsService {
 
   private assertDifferentPlayers(firstId: string, secondId: string) {
     if (firstId === secondId) {
-      throw new BadRequestException('Não é possível enviar gifts para si mesmo.')
+      throw new BadRequestException(
+        'Não é possível enviar gifts para si mesmo.'
+      )
     }
   }
 
@@ -241,7 +243,9 @@ export class PlayerFriendGiftsService {
       [senderId, recipientId]
     )
     if (result.rows[0]) {
-      throw new ConflictException('Você já enviou um gift para este amigo hoje.')
+      throw new ConflictException(
+        'Você já enviou um gift para este amigo hoje.'
+      )
     }
   }
 }

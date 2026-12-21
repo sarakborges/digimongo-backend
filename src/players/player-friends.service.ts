@@ -9,7 +9,12 @@ import { WorldRealtimeRegistry } from '../realtime/world-realtime-registry.servi
 import { PlayersService } from './players.service.js'
 
 type FriendCodeRow = { id: string; auth_user_id: string | null }
-type FriendRow = { id: string; friendship_id: string; name: string; friend_code: string }
+type FriendRow = {
+  id: string
+  friendship_id: string
+  name: string
+  friend_code: string
+}
 type RequestRow = {
   id: string
   name: string
@@ -18,7 +23,12 @@ type RequestRow = {
 }
 type FriendState = {
   friendCode: string
-  friends: { id: string; friendshipId: string; name: string; friendCode: string }[]
+  friends: {
+    id: string
+    friendshipId: string
+    name: string
+    friendCode: string
+  }[]
   sentRequests: FriendRequest[]
   receivedRequests: FriendRequest[]
 }
