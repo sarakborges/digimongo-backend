@@ -123,8 +123,7 @@ export class PlayerFriendGiftsService {
           'INSERT INTO player_friend_gifts (sender_id, recipient_id, rewards) VALUES ($1, $2, $3::jsonb) RETURNING created_at',
           [senderId, recipientId, JSON.stringify(GIFT_REWARDS)]
         )
-        sentAt =
-          giftResult.rows[0]?.created_at?.toISOString() ?? sentAt
+        sentAt = giftResult.rows[0]?.created_at?.toISOString() ?? sentAt
       } catch (error) {
         if ((error as { code?: string }).code === '23505') {
           throw new ConflictException(
