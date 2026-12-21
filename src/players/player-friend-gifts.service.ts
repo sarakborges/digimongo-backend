@@ -9,6 +9,7 @@ import type { PoolClient } from 'pg'
 
 import { DatabaseService } from '../database/database.service.js'
 import { PlayersService } from './players.service.js'
+import { WorldRealtimeRegistry } from '../realtime/world-realtime-registry.service.js'
 
 const MAX_PLAYER_DIGITAMAS = 9
 const GIFT_REWARDS = {
@@ -40,7 +41,8 @@ function asRecord(value: unknown): Record<string, unknown> {
 export class PlayerFriendGiftsService {
   constructor(
     private readonly database: DatabaseService,
-    private readonly players: PlayersService
+    private readonly players: PlayersService,
+    private readonly realtime: WorldRealtimeRegistry
   ) {}
 
   async getFriendProfile(userId: string, friendId: string) {
@@ -92,7 +94,7 @@ export class PlayerFriendGiftsService {
     const senderId = await this.players.resolvePlayerId(userId)
     this.assertDifferentPlayers(senderId, recipientId)
 
-    return this.database.transaction(async (client) => {
+    const result = await this.database.transaction(async (client) => {
       await this.lockPlayers(client, senderId, recipientId)
       await this.assertFriendship(client, senderId, recipientId)
       await this.assertNoPendingGift(client, senderId, recipientId)
@@ -115,12 +117,14 @@ export class PlayerFriendGiftsService {
         )
       }
 
+      let sentAt = new Date().toISOString()
       try {
         const giftResult = await client.query<{ created_at: Date }>(
           'INSERT INTO player_friend_gifts (sender_id, recipient_id, rewards) VALUES ($1, $2, $3::jsonb) RETURNING created_at',
           [senderId, recipientId, JSON.stringify(GIFT_REWARDS)]
         )
-        const sentAt = giftResult.rows[0].created_at.toISOString()
+        sentAt =
+          giftResult.rows[0]?.created_at?.toISOString() ?? sentAt
       } catch (error) {
         if ((error as { code?: string }).code === '23505') {
           throw new ConflictException(
@@ -132,13 +136,16 @@ export class PlayerFriendGiftsService {
 
       return { giftCount: remaining, sentAt }
     })
+
+    await this.notifyGiftPartner(recipientId)
+    return result
   }
 
   async openGift(userId: string, senderId: string) {
     const recipientId = await this.players.resolvePlayerId(userId)
     this.assertDifferentPlayers(senderId, recipientId)
 
-    return this.database.transaction(async (client) => {
+    const result = await this.database.transaction(async (client) => {
       await this.lockPlayers(client, senderId, recipientId)
       await this.assertFriendship(client, senderId, recipientId)
 
@@ -202,6 +209,23 @@ export class PlayerFriendGiftsService {
         }
       }
     })
+
+    await this.notifyGiftPartner(senderId)
+    return result
+  }
+
+  private async notifyGiftPartner(playerId: string) {
+    try {
+      const result = await this.database.query<{
+        auth_user_id: string | null
+      }>('SELECT auth_user_id FROM players WHERE id = $1', [playerId])
+      const userId = result.rows[0]?.auth_user_id
+      if (userId) {
+        this.realtime.sendToUser(userId, { type: 'friends.gift.updated' })
+      }
+    } catch (error) {
+      console.error('Could not notify friend about a gift update.', error)
+    }
   }
 
   private assertDifferentPlayers(firstId: string, secondId: string) {
