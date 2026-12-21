@@ -116,10 +116,11 @@ export class PlayerFriendGiftsService {
       }
 
       try {
-        await client.query(
-          'INSERT INTO player_friend_gifts (sender_id, recipient_id, rewards) VALUES ($1, $2, $3::jsonb)',
+        const giftResult = await client.query<{ created_at: Date }>(
+          'INSERT INTO player_friend_gifts (sender_id, recipient_id, rewards) VALUES ($1, $2, $3::jsonb) RETURNING created_at',
           [senderId, recipientId, JSON.stringify(GIFT_REWARDS)]
         )
+        const sentAt = giftResult.rows[0].created_at.toISOString()
       } catch (error) {
         if ((error as { code?: string }).code === '23505') {
           throw new ConflictException(
@@ -129,7 +130,7 @@ export class PlayerFriendGiftsService {
         throw error
       }
 
-      return { giftCount: remaining }
+      return { giftCount: remaining, sentAt }
     })
   }
 

@@ -14,6 +14,8 @@ type FriendRow = {
   friendship_id: string
   name: string
   friend_code: string
+  received_gift_sent_at: Date | null
+  sent_gift_sent_at: Date | null
 }
 type RequestRow = {
   id: string
@@ -64,13 +66,33 @@ export class PlayerFriendsService {
          other.id,
          request.id AS friendship_id,
          COALESCE(NULLIF(other.state #>> '{profile,name}', ''), 'Unknown Player') AS name,
-         other.friend_code
+         other.friend_code,
+         received_gift.sent_at AS received_gift_sent_at,
+         sent_gift.sent_at AS sent_gift_sent_at
        FROM player_friend_requests request
        JOIN players other
          ON other.id = CASE
            WHEN request.requester_id = $1 THEN request.recipient_id
            ELSE request.requester_id
          END
+       LEFT JOIN LATERAL (
+         SELECT gift.created_at AS sent_at
+         FROM player_friend_gifts gift
+         WHERE gift.sender_id = other.id
+           AND gift.recipient_id = $1
+           AND gift.status = 'pending'
+         ORDER BY gift.created_at DESC
+         LIMIT 1
+       ) received_gift ON TRUE
+       LEFT JOIN LATERAL (
+         SELECT gift.created_at AS sent_at
+         FROM player_friend_gifts gift
+         WHERE gift.sender_id = $1
+           AND gift.recipient_id = other.id
+           AND gift.status = 'pending'
+         ORDER BY gift.created_at DESC
+         LIMIT 1
+       ) sent_gift ON TRUE
        WHERE request.status = 'accepted'
          AND (request.requester_id = $1 OR request.recipient_id = $1)
        ORDER BY name ASC`,
@@ -108,7 +130,10 @@ export class PlayerFriendsService {
         id: friend.id,
         friendshipId: friend.friendship_id,
         name: friend.name,
-        friendCode: friend.friend_code
+        friendCode: friend.friend_code,
+        pendingGiftReceivedAt:
+          friend.received_gift_sent_at?.toISOString() ?? null,
+        pendingGiftSentAt: friend.sent_gift_sent_at?.toISOString() ?? null
       })),
       sentRequests: sentResult.rows.map((request) => this.toRequest(request)),
       receivedRequests: receivedResult.rows.map((request) =>
