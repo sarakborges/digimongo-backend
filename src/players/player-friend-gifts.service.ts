@@ -71,6 +71,7 @@ export class PlayerFriendGiftsService {
     return {
       id: profile.id,
       name: profile.name,
+      experience: Math.max(0, Number(playerProfile.experience) || 0),
       dailyStreaks: {
         captures: {
           lastDate:
