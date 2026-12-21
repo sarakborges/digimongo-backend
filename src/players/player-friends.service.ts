@@ -30,6 +30,8 @@ type FriendState = {
     friendshipId: string
     name: string
     friendCode: string
+    pendingGiftReceivedAt: string | null
+    pendingGiftSentAt: string | null
   }[]
   sentRequests: FriendRequest[]
   receivedRequests: FriendRequest[]
