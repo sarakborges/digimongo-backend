@@ -6,7 +6,7 @@ Authenticated endpoints:
 - `POST /api/players/friends/:friendId/gifts` consumes one `gift` inventory item and creates a pending gift.
 - `POST /api/players/friends/:friendId/gifts/open` opens a gift sent by that friend and credits its rewards.
 
-A gift requires an accepted friendship. The sender cannot create another pending gift for the same pair, and the pair has a one-gift-per-day limit based on the `America/Sao_Paulo` calendar day. The inventory decrement, gift creation, gift opening, and reward credit are transactional.
+A gift requires an accepted friendship. A sender can have at most one pending gift to the same friend and can send that friend at most one gift per calendar day in the `America/Sao_Paulo` timezone. The reverse direction is independent, so both friends may send each other a gift on the same day. The inventory decrement, gift creation, gift opening, and reward credit are transactional.
 
 The saved reward package is 100 EXP and 10 Digital Energy, plus one Digitama when the recipient has fewer than nine Digitamas. EXP and Digital Energy are still credited when the Digitama collection is at capacity.
 

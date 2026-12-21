@@ -13,18 +13,11 @@ CREATE TABLE IF NOT EXISTS public.player_friend_gifts (
 );
 
 CREATE UNIQUE INDEX IF NOT EXISTS player_friend_gifts_pending_pair_idx
-  ON public.player_friend_gifts (
-    LEAST(sender_id, recipient_id),
-    GREATEST(sender_id, recipient_id)
-  )
+  ON public.player_friend_gifts (sender_id, recipient_id)
   WHERE status = 'pending';
 
 CREATE UNIQUE INDEX IF NOT EXISTS player_friend_gifts_daily_pair_idx
-  ON public.player_friend_gifts (
-    LEAST(sender_id, recipient_id),
-    GREATEST(sender_id, recipient_id),
-    sent_on
-  );
+  ON public.player_friend_gifts (sender_id, recipient_id, sent_on);
 
 CREATE INDEX IF NOT EXISTS player_friend_gifts_recipient_status_idx
   ON public.player_friend_gifts (recipient_id, status, created_at DESC);
