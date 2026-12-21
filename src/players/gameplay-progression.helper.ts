@@ -119,6 +119,8 @@ export function createCaptureProfile(
   const fieldCaptureCounts = asRecord(statistics.fieldCaptureCounts)
   const attributeCaptureCounts = asRecord(statistics.attributeCaptureCounts)
   const speciesCodeCounts = asRecord(current.speciesCodes)
+  const fieldCodeCounts = asRecord(current.fieldCodes)
+  const attributeCodeCounts = asRecord(current.attributeCodes)
   const isFirstSpeciesCapture = !speciesCaught.includes(speciesId)
   const dailyProgress = getDailyActivityProgress(
     asRecord(current.dailyStreaks).captures,
@@ -131,8 +133,10 @@ export function createCaptureProfile(
     Math.random() < patternDropChance
   const normalizedFields = [...new Set(fields.filter(Boolean))]
   const nextFieldCaptureCounts = { ...fieldCaptureCounts }
+  const nextFieldCodeCounts = { ...fieldCodeCounts }
 
   normalizedFields.forEach((field) => {
+    nextFieldCodeCounts[field] = (Number(nextFieldCodeCounts[field]) || 0) + 1
     nextFieldCaptureCounts[field] =
       (Number(nextFieldCaptureCounts[field]) || 0) + 1
   })
@@ -149,6 +153,11 @@ export function createCaptureProfile(
     speciesCodes: {
       ...speciesCodeCounts,
       [speciesId]: (Number(speciesCodeCounts[speciesId]) || 0) + 1
+    },
+    fieldCodes: nextFieldCodeCounts,
+    attributeCodes: {
+      ...attributeCodeCounts,
+      [attribute]: (Number(attributeCodeCounts[attribute]) || 0) + 1
     },
     codeFragments: (Number(current.codeFragments) || 0) + codeFragments,
     discoveredPatterns: patternDiscovered
@@ -178,6 +187,8 @@ export function createCaptureProfile(
     rewards: {
       digitalEnergy: 100,
       speciesCode: 1,
+      fieldCodes: normalizedFields.map((field) => ({ field, quantity: 1 })),
+      attributeCodes: [{ attribute, quantity: 1 }],
       codeFragments,
       patternDiscovered,
       experience: 100,

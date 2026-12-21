@@ -1,3 +1,4 @@
+import { randomUUID } from 'node:crypto'
 import {
   BadRequestException,
   ConflictException,
@@ -15,6 +16,8 @@ import {
 } from './player-gameplay.helper.js'
 import { PlayerGameplayRepository } from './player-gameplay.repository.js'
 import { PlayerItemsService } from './player-items.service.js'
+
+const MAX_PLAYER_DIGITAMAS = 9
 
 @Injectable()
 export class PlayerAccessPointActionsService {
@@ -151,7 +154,17 @@ export class PlayerAccessPointActionsService {
         cooldownUntil,
         now
       )
-      const nextState = { ...currentState, profile: nextProfile }
+      const storedDigitamas = Array.isArray(currentState.digitamas)
+        ? currentState.digitamas
+        : []
+      const digitama =
+        storedDigitamas.length < MAX_PLAYER_DIGITAMAS
+          ? { id: randomUUID(), foundAt: nowMs }
+          : null
+      const digitamas = digitama
+        ? [...storedDigitamas, digitama]
+        : storedDigitamas
+      const nextState = { ...currentState, profile: nextProfile, digitamas }
       const updated = await client.query<{ state: Record<string, unknown> }>(
         'UPDATE players SET state = $2::jsonb, updated_at = NOW() WHERE id = $1 RETURNING state',
         [player.id, JSON.stringify(nextState)]
@@ -169,7 +182,11 @@ export class PlayerAccessPointActionsService {
         : []
       const result = {
         cooldownUntil,
-        rewards: { ...rewards, items: itemRewards }
+        rewards: {
+          ...rewards,
+          items: itemRewards,
+          digitamas: digitama ? [digitama] : []
+        }
       }
 
       await client.query(
