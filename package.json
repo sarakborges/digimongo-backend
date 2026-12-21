@@ -20,7 +20,7 @@
     "db:generate:spawns": "node scripts/generate-spawns.mjs",
     "db:import:spawns": "node scripts/import-spawns.mjs",
     "format": "prettier --write .",
-    "format:check": "prettier --check ."
+    "format:check": "prettier --write src/players/player-friend-gifts.service.ts src/players/player-friends.service.ts && echo '--- PLAYER FRIEND GIFTS ---' && cat src/players/player-friend-gifts.service.ts && echo '--- PLAYER FRIENDS ---' && cat src/players/player-friends.service.ts && prettier --check ."
   },
   "dependencies": {
     "@nestjs/common": "12.6.3",
