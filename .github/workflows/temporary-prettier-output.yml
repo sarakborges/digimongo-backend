@@ -1,0 +1,20 @@
+name: Temporary Prettier output
+on:
+  push:
+    branches:
+      - feature/capture-codes-and-digitama-rewards
+jobs:
+  print:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: npm install
+      - name: Print formatted source
+        run: |
+          echo '--- PLAYER FRIEND GIFTS SERVICE ---'
+          npx prettier src/players/player-friend-gifts.service.ts
+          echo '--- PLAYER FRIENDS SERVICE ---'
+          npx prettier src/players/player-friends.service.ts
