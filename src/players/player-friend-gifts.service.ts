@@ -52,17 +52,37 @@ export class PlayerFriendGiftsService {
       name: string
       gift_count: number
       gift_status: 'none' | 'sent' | 'received' | 'sent-today'
+      state: Record<string, unknown>
     }>(
-      "SELECT friend.id, COALESCE(NULLIF(friend.state #>> '{profile,name}', ''), 'Unknown Player') AS name, COALESCE((SELECT inventory.quantity FROM player_inventory inventory WHERE inventory.player_id = $1 AND inventory.item_id = 'gift'), 0) AS gift_count, CASE WHEN EXISTS (SELECT 1 FROM player_friend_gifts gift WHERE gift.sender_id = friend.id AND gift.recipient_id = $1 AND gift.status = 'pending') THEN 'received' WHEN EXISTS (SELECT 1 FROM player_friend_gifts gift WHERE gift.sender_id = $1 AND gift.recipient_id = friend.id AND gift.status = 'pending') THEN 'sent' WHEN EXISTS (SELECT 1 FROM player_friend_gifts gift WHERE LEAST(gift.sender_id, gift.recipient_id) = LEAST($1::uuid, friend.id) AND GREATEST(gift.sender_id, gift.recipient_id) = GREATEST($1::uuid, friend.id) AND gift.sent_on = (NOW() AT TIME ZONE 'America/Sao_Paulo')::DATE) THEN 'sent-today' ELSE 'none' END AS gift_status FROM player_friend_requests friendship JOIN players friend ON friend.id = $2 WHERE friendship.status = 'accepted' AND LEAST(friendship.requester_id, friendship.recipient_id) = LEAST($1::uuid, $2::uuid) AND GREATEST(friendship.requester_id, friendship.recipient_id) = GREATEST($1::uuid, $2::uuid) LIMIT 1",
+      "SELECT friend.id, friend.state, COALESCE(NULLIF(friend.state #>> '{profile,name}', ''), 'Unknown Player') AS name, COALESCE((SELECT inventory.quantity FROM player_inventory inventory WHERE inventory.player_id = $1 AND inventory.item_id = 'gift'), 0) AS gift_count, CASE WHEN EXISTS (SELECT 1 FROM player_friend_gifts gift WHERE gift.sender_id = friend.id AND gift.recipient_id = $1 AND gift.status = 'pending') THEN 'received' WHEN EXISTS (SELECT 1 FROM player_friend_gifts gift WHERE gift.sender_id = $1 AND gift.recipient_id = friend.id AND gift.status = 'pending') THEN 'sent' WHEN EXISTS (SELECT 1 FROM player_friend_gifts gift WHERE LEAST(gift.sender_id, gift.recipient_id) = LEAST($1::uuid, friend.id) AND GREATEST(gift.sender_id, gift.recipient_id) = GREATEST($1::uuid, friend.id) AND gift.sent_on = (NOW() AT TIME ZONE 'America/Sao_Paulo')::DATE) THEN 'sent-today' ELSE 'none' END AS gift_status FROM player_friend_requests friendship JOIN players friend ON friend.id = $2 WHERE friendship.status = 'accepted' AND LEAST(friendship.requester_id, friendship.recipient_id) = LEAST($1::uuid, $2::uuid) AND GREATEST(friendship.requester_id, friendship.recipient_id) = GREATEST($1::uuid, $2::uuid) LIMIT 1",
       [viewerId, friendId]
     )
     const profile = result.rows[0]
 
     if (!profile) throw new NotFoundException('Amigo não encontrado.')
 
+    const playerProfile = asRecord(asRecord(profile.state).profile)
+    const dailyStreaks = asRecord(playerProfile.dailyStreaks)
+    const captures = asRecord(dailyStreaks.captures)
+    const accessPoints = asRecord(dailyStreaks.accessPoints)
+
     return {
       id: profile.id,
       name: profile.name,
+      dailyStreaks: {
+        captures: {
+          lastDate:
+            typeof captures.lastDate === 'string' ? captures.lastDate : '',
+          days: Math.max(0, Number(captures.days) || 0)
+        },
+        accessPoints: {
+          lastDate:
+            typeof accessPoints.lastDate === 'string'
+              ? accessPoints.lastDate
+              : '',
+          days: Math.max(0, Number(accessPoints.days) || 0)
+        }
+      },
       giftCount: Number(profile.gift_count),
       giftStatus: profile.gift_status
     }

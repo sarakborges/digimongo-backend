@@ -10,4 +10,4 @@ A gift requires an accepted friendship. The sender cannot create another pending
 
 The saved reward package is 100 EXP and 10 Digital Energy, plus one Digitama when the recipient has fewer than nine Digitamas. EXP and Digital Energy are still credited when the Digitama collection is at capacity.
 
-The public profile endpoint does not return EXP, inventory contents, Digitama data, or player statistics.
+The public profile endpoint returns identity and daily activity streaks, plus the viewer's gift stock/status. It does not return EXP, level progression, inventory contents, Digitama data, or player metrics.
