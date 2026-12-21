@@ -125,8 +125,20 @@ export class PlayerCaptureActionsService {
           [player.id, JSON.stringify(normalizedState)]
         )
 
+        const previousResult = asRecord(existing.rows[0].result)
+        const previousRewards = asRecord(previousResult.rewards)
+
         return {
-          ...existing.rows[0].result,
+          ...previousResult,
+          rewards: {
+            ...previousRewards,
+            fieldCodes: Array.isArray(previousRewards.fieldCodes)
+              ? previousRewards.fieldCodes
+              : [],
+            attributeCodes: Array.isArray(previousRewards.attributeCodes)
+              ? previousRewards.attributeCodes
+              : []
+          },
           profile: normalizedProfile,
           spawnExpiresAt: Number(currentSpawnState.dismissed[spawnId]) || 0
         }

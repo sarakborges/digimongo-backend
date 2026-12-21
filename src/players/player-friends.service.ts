@@ -9,7 +9,14 @@ import { WorldRealtimeRegistry } from '../realtime/world-realtime-registry.servi
 import { PlayersService } from './players.service.js'
 
 type FriendCodeRow = { id: string; auth_user_id: string | null }
-type FriendRow = { name: string; friend_code: string }
+type FriendRow = {
+  id: string
+  friendship_id: string
+  name: string
+  friend_code: string
+  received_gift_sent_at: Date | null
+  sent_gift_sent_at: Date | null
+}
 type RequestRow = {
   id: string
   name: string
@@ -18,7 +25,14 @@ type RequestRow = {
 }
 type FriendState = {
   friendCode: string
-  friends: { name: string; friendCode: string }[]
+  friends: {
+    id: string
+    friendshipId: string
+    name: string
+    friendCode: string
+    pendingGiftReceivedAt: string | null
+    pendingGiftSentAt: string | null
+  }[]
   sentRequests: FriendRequest[]
   receivedRequests: FriendRequest[]
 }
@@ -51,14 +65,36 @@ export class PlayerFriendsService {
 
     const friendsResult = await this.database.query<FriendRow>(
       `SELECT
+         other.id,
+         request.id AS friendship_id,
          COALESCE(NULLIF(other.state #>> '{profile,name}', ''), 'Unknown Player') AS name,
-         other.friend_code
+         other.friend_code,
+         received_gift.sent_at AS received_gift_sent_at,
+         sent_gift.sent_at AS sent_gift_sent_at
        FROM player_friend_requests request
        JOIN players other
          ON other.id = CASE
            WHEN request.requester_id = $1 THEN request.recipient_id
            ELSE request.requester_id
          END
+       LEFT JOIN LATERAL (
+         SELECT gift.created_at AS sent_at
+         FROM player_friend_gifts gift
+         WHERE gift.sender_id = other.id
+           AND gift.recipient_id = $1
+           AND gift.status = 'pending'
+         ORDER BY gift.created_at DESC
+         LIMIT 1
+       ) received_gift ON TRUE
+       LEFT JOIN LATERAL (
+         SELECT gift.created_at AS sent_at
+         FROM player_friend_gifts gift
+         WHERE gift.sender_id = $1
+           AND gift.recipient_id = other.id
+           AND gift.status = 'pending'
+         ORDER BY gift.created_at DESC
+         LIMIT 1
+       ) sent_gift ON TRUE
        WHERE request.status = 'accepted'
          AND (request.requester_id = $1 OR request.recipient_id = $1)
        ORDER BY name ASC`,
@@ -93,8 +129,13 @@ export class PlayerFriendsService {
     return {
       friendCode,
       friends: friendsResult.rows.map((friend) => ({
+        id: friend.id,
+        friendshipId: friend.friendship_id,
         name: friend.name,
-        friendCode: friend.friend_code
+        friendCode: friend.friend_code,
+        pendingGiftReceivedAt:
+          friend.received_gift_sent_at?.toISOString() ?? null,
+        pendingGiftSentAt: friend.sent_gift_sent_at?.toISOString() ?? null
       })),
       sentRequests: sentResult.rows.map((request) => this.toRequest(request)),
       receivedRequests: receivedResult.rows.map((request) =>
@@ -172,6 +213,42 @@ export class PlayerFriendsService {
       type: 'friends.request.accepted'
     })
 
+    return this.getFriends(userId)
+  }
+
+  async removeFriend(userId: string, friendshipId: string) {
+    const playerId = await this.players.resolvePlayerId(userId)
+    const removed = await this.database.transaction(async (client) => {
+      const result = await client.query<{
+        requester_id: string
+        recipient_id: string
+      }>(
+        "SELECT requester_id, recipient_id FROM player_friend_requests WHERE id = $1 AND status = 'accepted' AND (requester_id = $2 OR recipient_id = $2) FOR UPDATE",
+        [friendshipId, playerId]
+      )
+      const friendship = result.rows[0]
+
+      if (!friendship) {
+        throw new NotFoundException('Amizade não encontrada.')
+      }
+
+      const otherPlayerId =
+        friendship.requester_id === playerId
+          ? friendship.recipient_id
+          : friendship.requester_id
+
+      await client.query(
+        "DELETE FROM player_friend_gifts WHERE status = 'pending' AND LEAST(sender_id, recipient_id) = LEAST($1::uuid, $2::uuid) AND GREATEST(sender_id, recipient_id) = GREATEST($1::uuid, $2::uuid)",
+        [playerId, otherPlayerId]
+      )
+      await client.query('DELETE FROM player_friend_requests WHERE id = $1', [
+        friendshipId
+      ])
+
+      return otherPlayerId
+    })
+
+    await this.notifyByPlayerId(removed, { type: 'friends.removed' })
     return this.getFriends(userId)
   }
 

@@ -281,6 +281,22 @@ export class WorldRealtimeGateway {
           }
           friends = await this.friends.sendRequest(userId, payload.friendCode)
           break
+        case 'remove': {
+          if (
+            typeof payload.friendshipId !== 'string' ||
+            !/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(
+              payload.friendshipId
+            )
+          ) {
+            throw new BadRequestException('Amizade inválida.')
+          }
+
+          friends = await this.friends.removeFriend(
+            userId,
+            payload.friendshipId
+          )
+          break
+        }
         case 'accept':
         case 'reject':
         case 'cancel': {
