@@ -155,8 +155,7 @@ export class PlayerFriendGiftsService {
           experience:
             (Number(currentProfile.experience) || 0) + rewards.experience,
           digitalEnergy:
-            (Number(currentProfile.digitalEnergy) || 0) +
-            rewards.digitalEnergy
+            (Number(currentProfile.digitalEnergy) || 0) + rewards.digitalEnergy
         },
         digitamas:
           digitamaCount > 0

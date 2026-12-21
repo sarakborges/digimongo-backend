@@ -60,7 +60,7 @@ export class PlayerFriendsService {
     }
 
     const friendsResult = await this.database.query<FriendRow>(
-`SELECT
+      `SELECT
          other.id,
          request.id AS friendship_id,
          COALESCE(NULLIF(other.state #>> '{profile,name}', ''), 'Unknown Player') AS name,
@@ -214,10 +214,9 @@ export class PlayerFriendsService {
         "DELETE FROM player_friend_gifts WHERE status = 'pending' AND LEAST(sender_id, recipient_id) = LEAST($1::uuid, $2::uuid) AND GREATEST(sender_id, recipient_id) = GREATEST($1::uuid, $2::uuid)",
         [playerId, otherPlayerId]
       )
-      await client.query(
-        'DELETE FROM player_friend_requests WHERE id = $1',
-        [friendshipId]
-      )
+      await client.query('DELETE FROM player_friend_requests WHERE id = $1', [
+        friendshipId
+      ])
 
       return otherPlayerId
     })
@@ -319,3 +318,44 @@ export class PlayerFriendsService {
     }
   }
 }
+Checking formatting...
+All matched files use Prettier code style!
+##[group]Run node --check scripts/geojson-feature-reader.mjs
+[36;1mnode --check scripts/geojson-feature-reader.mjs[0m
+shell: /usr/bin/bash -e {0}
+##[endgroup]
+##[group]Run node --check scripts/import-access-points.mjs
+[36;1mnode --check scripts/import-access-points.mjs[0m
+shell: /usr/bin/bash -e {0}
+##[endgroup]
+##[group]Run node --check scripts/sync-access-points.mjs
+[36;1mnode --check scripts/sync-access-points.mjs[0m
+shell: /usr/bin/bash -e {0}
+##[endgroup]
+##[group]Run node --check scripts/import-access-point-images.mjs
+[36;1mnode --check scripts/import-access-point-images.mjs[0m
+shell: /usr/bin/bash -e {0}
+##[endgroup]
+##[group]Run node --check scripts/generate-spawns.mjs
+[36;1mnode --check scripts/generate-spawns.mjs[0m
+shell: /usr/bin/bash -e {0}
+##[endgroup]
+##[group]Run node --check scripts/import-spawns.mjs
+[36;1mnode --check scripts/import-spawns.mjs[0m
+shell: /usr/bin/bash -e {0}
+##[endgroup]
+##[group]Run npm run build
+[36;1mnpm run build[0m
+shell: /usr/bin/bash -e {0}
+##[endgroup]
+
+> digimongo-backend@0.1.0 prebuild
+> npm run catalogs:sync
+
+
+> digimongo-backend@0.1.0 catalogs:sync
+> node scripts/sync-shared-catalogs.mjs
+
+Synced shared catalogs from aa2039320c97910eed78e5c564e3af37fbf3b482: 38 Digimon, 44 attacks, 1 items, 1 item categories.
+
+> digimongo-backend@0.1.0 build
