@@ -1,6 +1,3 @@
-[36;1mnpx prettier src/access-points/dungeon-distribution.helper.ts[0m
-shell: /usr/bin/bash -e {0}
-##[endgroup]
 import { S2CellId, S2LatLng } from 'nodes2ts'
 import type { AccessPointRow } from './access-point-row.type.js'
 
