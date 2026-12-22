@@ -1,3 +1,6 @@
+[36;1mnpx prettier src/access-points/dungeon-distribution.helper.ts[0m
+shell: /usr/bin/bash -e {0}
+##[endgroup]
 import { S2CellId, S2LatLng } from 'nodes2ts'
 import type { AccessPointRow } from './access-point-row.type.js'
 
@@ -63,11 +66,7 @@ function getDistanceInMeters(
       Math.cos(secondLatitude) *
       Math.sin(longitudeDelta / 2) ** 2
 
-  return (
-    2 *
-    EARTH_RADIUS_METERS *
-    Math.asin(Math.min(1, Math.sqrt(haversine)))
-  )
+  return 2 * EARTH_RADIUS_METERS * Math.asin(Math.min(1, Math.sqrt(haversine)))
 }
 
 function getBucketKey(x: number, y: number): string {
@@ -83,11 +82,7 @@ function getCandidateCoverage(pois: readonly DungeonCandidate[]) {
     pois.reduce((total, poi) => total + poi.latitude, 0) / pois.length
   const longitudeScale = Math.cos(centerLatitude * RADIANS)
   const projected: ProjectedPoint[] = pois.map((poi) => ({
-    x:
-      EARTH_RADIUS_METERS *
-      poi.longitude *
-      RADIANS *
-      longitudeScale,
+    x: EARTH_RADIUS_METERS * poi.longitude * RADIANS * longitudeScale,
     y: EARTH_RADIUS_METERS * poi.latitude * RADIANS
   }))
   const buckets = new Map<string, number[]>()
@@ -124,19 +119,14 @@ function getCandidateCoverage(pois: readonly DungeonCandidate[]) {
         offsetY += 1
       ) {
         const nearby =
-          buckets.get(
-            bucketX + offsetX + ':' + (bucketY + offsetY)
-          ) ?? []
+          buckets.get(bucketX + offsetX + ':' + (bucketY + offsetY)) ?? []
 
         for (const poiIndex of nearby) {
           const nearbyPoint = projected[poiIndex]
           const deltaX = nearbyPoint.x - point.x
           const deltaY = nearbyPoint.y - point.y
 
-          if (
-            deltaX * deltaX + deltaY * deltaY >
-            maxProjectedDistance ** 2
-          ) {
+          if (deltaX * deltaX + deltaY * deltaY > maxProjectedDistance ** 2) {
             continue
           }
 
@@ -180,9 +170,7 @@ function selectDungeonPoisInCell(
   const uncovered = new Uint8Array(orderedPois.length)
   uncovered.fill(1)
   const selected = new Uint8Array(orderedPois.length)
-  const hashes = orderedPois.map((poi) =>
-    hash32('dungeon-200m:' + poi.id)
-  )
+  const hashes = orderedPois.map((poi) => hash32('dungeon-200m:' + poi.id))
   const dungeons: DungeonCandidate[] = []
   let uncoveredCount = orderedPois.length
 
@@ -202,10 +190,8 @@ function selectDungeonPoisInCell(
         (hashes[index] < bestHash ||
           (hashes[index] === bestHash &&
             (bestIndex < 0 ||
-              compareIds(
-                orderedPois[index].id,
-                orderedPois[bestIndex].id
-              ) < 0)))
+              compareIds(orderedPois[index].id, orderedPois[bestIndex].id) <
+                0)))
 
       if (score > bestCount || betterTie) {
         bestIndex = index
