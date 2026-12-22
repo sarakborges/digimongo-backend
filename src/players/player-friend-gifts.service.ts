@@ -189,8 +189,7 @@ export class PlayerFriendGiftsService {
       }
       const now = Date.now()
       const canAddDigitama =
-        currentDigitamas.length < MAX_PLAYER_DIGITAMAS &&
-        rewards.digitamas > 0
+        currentDigitamas.length < MAX_PLAYER_DIGITAMAS && rewards.digitamas > 0
       const digitama = canAddDigitama ? createPlayerDigitama(now) : null
       const digitamaCount = digitama ? 1 : 0
       const nextState = {
@@ -202,9 +201,7 @@ export class PlayerFriendGiftsService {
           digitalEnergy:
             (Number(currentProfile.digitalEnergy) || 0) + rewards.digitalEnergy
         },
-        digitamas: digitama
-          ? [...currentDigitamas, digitama]
-          : currentDigitamas
+        digitamas: digitama ? [...currentDigitamas, digitama] : currentDigitamas
       }
 
       await client.query(

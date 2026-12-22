@@ -75,12 +75,8 @@ const validFields =
       typeof field.image === 'string'
   )
 
-const fieldIds = new Set(
-  validFields ? fields.map((field) => field.id) : []
-)
-const fieldNames = new Set(
-  validFields ? fields.map((field) => field.name) : []
-)
+const fieldIds = new Set(validFields ? fields.map((field) => field.id) : [])
+const fieldNames = new Set(validFields ? fields.map((field) => field.name) : [])
 
 const validDigitamas =
   validFields &&
@@ -93,10 +89,8 @@ const validDigitamas =
       typeof digitama.name === 'string' &&
       fieldIds.has(digitama.fieldId)
   ) &&
-  new Set(digitamas.map((digitama) => digitama.id)).size ===
-    digitamas.length &&
-  new Set(digitamas.map((digitama) => digitama.fieldId)).size ===
-    fields.length
+  new Set(digitamas.map((digitama) => digitama.id)).size === digitamas.length &&
+  new Set(digitamas.map((digitama) => digitama.fieldId)).size === fields.length
 
 const validSpeciesFields = digimons.every(
   (species) =>
