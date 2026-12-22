@@ -44,7 +44,9 @@ function hash32(value: string): number {
 }
 
 function compareIds(first: string, second: string): number {
-  return first.localeCompare(second)
+  if (first < second) return -1
+  if (first > second) return 1
+  return 0
 }
 
 function getDistanceInMeters(
