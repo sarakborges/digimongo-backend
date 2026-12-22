@@ -169,7 +169,9 @@ export class PlayerFriendGiftsService {
       )
       const gift = giftResult.rows[0]
 
-      if (!gift) throw new NotFoundException('Não há gift pendente para abrir.')
+      if (!gift) {
+        throw new NotFoundException('Não há gift pendente para abrir.')
+      }
 
       const playerResult = await client.query<PlayerStateRow>(
         'SELECT state FROM players WHERE id = $1 FOR UPDATE',
@@ -187,7 +189,8 @@ export class PlayerFriendGiftsService {
       }
       const now = Date.now()
       const digitama =
-        currentDigitamas.length < MAX_PLAYER_DIGITAMAS && rewards.digitamas > 0
+        currentDigitamas.length < MAX_PLAYER_DIGITAMAS &&
+        rewards.digitamas > 0
           ? createPlayerDigitama(now)
           : null
       const digitamaCount = digitama ? 1 : 0

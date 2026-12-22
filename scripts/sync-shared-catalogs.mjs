@@ -94,8 +94,10 @@ if (
       typeof digitama.fieldId !== 'string' ||
       !fields.some((field) => field.id === digitama.fieldId)
   ) ||
-  new Set(digitamas.map((digitama) => digitama.id)).size !== digitamas.length ||
-  new Set(digitamas.map((digitama) => digitama.fieldId)).size !== fields.length ||
+  new Set(digitamas.map((digitama) => digitama.id)).size !==
+    digitamas.length ||
+  new Set(digitamas.map((digitama) => digitama.fieldId)).size !==
+    fields.length ||
   digimons.some(
     (species) =>
       !Array.isArray(species.fields) ||

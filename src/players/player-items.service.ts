@@ -41,7 +41,7 @@ export class PlayerItemsService {
   async getInventory(userId: string) {
     const playerId = await this.players.resolvePlayerId(userId)
     const result = await this.database.query<InventoryRow>(
-      'SELECT item_id, quantity FROM player_inventory WHERE player_id = $1 AND item_id <> \'gift\'',
+      "SELECT item_id, quantity FROM player_inventory WHERE player_id = $1 AND item_id <> 'gift'",
       [playerId]
     )
 
