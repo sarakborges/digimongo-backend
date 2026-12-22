@@ -57,7 +57,12 @@ export class PlayersService {
          SET state = jsonb_set(
            COALESCE(state, '{}'::jsonb),
            '{profile}',
-           COALESCE(state->'profile', '{}'::jsonb) || $2::jsonb,
+           COALESCE(state->'profile', '{}'::jsonb) ||
+           jsonb_build_object(
+             'availableGifts',
+             COALESCE(state->'profile'->'availableGifts', '0'::jsonb)
+           ) ||
+           $2::jsonb,
            true
          ),
          updated_at = NOW()

@@ -15,6 +15,8 @@ catalog change has been committed. A build fails when the source cannot be
 retrieved or catalog records are inconsistent.
 
 Static metadata is bundled into the frontend and loaded by the backend at
-build time. It is not fetched from an API during gameplay. The inventory API
+build time. It is not fetched from an API during gameplay. This includes the
+canonical Field and Field-specific Digitama catalogs. The inventory API
 returns only player-specific quantities; the frontend combines those values
-with its local item catalog.
+with its local item catalog. The available gift balance is stored in
+`players.state.profile.availableGifts`, not in `player_inventory`.
