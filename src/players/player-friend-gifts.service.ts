@@ -57,46 +57,7 @@ export class PlayerFriendGiftsService {
       gift_status: 'none' | 'sent' | 'received' | 'sent-today'
       state: Record<string, unknown>
     }>(
-      `SELECT
-         friend.id,
-         friend.state,
-         viewer.state AS viewer_state,
-         COALESCE(
-           NULLIF(friend.state #>> '{profile,name}', ''),
-           'Unknown Player'
-         ) AS name,
-         CASE
-           WHEN EXISTS (
-             SELECT 1 FROM player_friend_gifts gift
-             WHERE gift.sender_id = friend.id
-               AND gift.recipient_id = $1
-               AND gift.status = 'pending'
-           ) THEN 'received'
-           WHEN EXISTS (
-             SELECT 1 FROM player_friend_gifts gift
-             WHERE gift.sender_id = $1
-               AND gift.recipient_id = friend.id
-               AND gift.status = 'pending'
-           ) THEN 'sent'
-           WHEN EXISTS (
-             SELECT 1 FROM player_friend_gifts gift
-             WHERE gift.sender_id = $1
-               AND gift.recipient_id = friend.id
-               AND gift.sent_on =
-                 (NOW() AT TIME ZONE 'America/Sao_Paulo')::DATE
-           ) THEN 'sent-today'
-           ELSE 'none'
-         END AS gift_status
-       FROM player_friend_requests friendship
-       JOIN players friend ON friend.id = $2
-       JOIN players viewer ON viewer.id = $1
-       WHERE friendship.status = 'accepted'
-         AND LEAST(friendship.requester_id, friendship.recipient_id) =
-           LEAST($1::uuid, $2::uuid)
-         AND GREATEST(friendship.requester_id, friendship.recipient_id) =
-           GREATEST($1::uuid, $2::uuid)
-       LIMIT 1`,
-
+      "SELECT friend.id, friend.state, viewer.state AS viewer_state, COALESCE(NULLIF(friend.state #>> '{profile,name}', ''), 'Unknown Player') AS name, CASE WHEN EXISTS (SELECT 1 FROM player_friend_gifts gift WHERE gift.sender_id = friend.id AND gift.recipient_id = $1 AND gift.status = 'pending') THEN 'received' WHEN EXISTS (SELECT 1 FROM player_friend_gifts gift WHERE gift.sender_id = $1 AND gift.recipient_id = friend.id AND gift.status = 'pending') THEN 'sent' WHEN EXISTS (SELECT 1 FROM player_friend_gifts gift WHERE gift.sender_id = $1 AND gift.recipient_id = friend.id AND gift.sent_on = (NOW() AT TIME ZONE 'America/Sao_Paulo')::DATE) THEN 'sent-today' ELSE 'none' END AS gift_status FROM player_friend_requests friendship JOIN players friend ON friend.id = $2 JOIN players viewer ON viewer.id = $1 WHERE friendship.status = 'accepted' AND LEAST(friendship.requester_id, friendship.recipient_id) = LEAST($1::uuid, $2::uuid) AND GREATEST(friendship.requester_id, friendship.recipient_id) = GREATEST($1::uuid, $2::uuid) LIMIT 1",
       [viewerId, friendId]
     )
     const profile = result.rows[0]
@@ -227,11 +188,10 @@ export class PlayerFriendGiftsService {
         digitamas: Number(gift.rewards.digitamas) || 0
       }
       const now = Date.now()
-      const digitama =
+      const canAddDigitama =
         currentDigitamas.length < MAX_PLAYER_DIGITAMAS &&
         rewards.digitamas > 0
-          ? createPlayerDigitama(now)
-          : null
+      const digitama = canAddDigitama ? createPlayerDigitama(now) : null
       const digitamaCount = digitama ? 1 : 0
       const nextState = {
         ...currentState,

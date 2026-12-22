@@ -62,9 +62,48 @@ const [attacks, items, itemCategories, fields, digitamas, digimons] =
     )
   ])
 
-const fieldNames = Array.isArray(fields)
-  ? new Set(fields.map((field) => field?.name))
-  : new Set()
+const validFields =
+  Array.isArray(fields) &&
+  fields.length === 9 &&
+  fields.every(
+    (field) =>
+      field &&
+      typeof field.id === 'string' &&
+      /^[a-z0-9]+$/.test(field.id) &&
+      typeof field.name === 'string' &&
+      typeof field.code === 'string' &&
+      typeof field.image === 'string'
+  )
+
+const fieldIds = new Set(
+  validFields ? fields.map((field) => field.id) : []
+)
+const fieldNames = new Set(
+  validFields ? fields.map((field) => field.name) : []
+)
+
+const validDigitamas =
+  validFields &&
+  Array.isArray(digitamas) &&
+  digitamas.length === fields.length &&
+  digitamas.every(
+    (digitama) =>
+      digitama &&
+      typeof digitama.id === 'string' &&
+      typeof digitama.name === 'string' &&
+      fieldIds.has(digitama.fieldId)
+  ) &&
+  new Set(digitamas.map((digitama) => digitama.id)).size ===
+    digitamas.length &&
+  new Set(digitamas.map((digitama) => digitama.fieldId)).size ===
+    fields.length
+
+const validSpeciesFields = digimons.every(
+  (species) =>
+    Array.isArray(species.fields) &&
+    species.fields.length > 0 &&
+    species.fields.every((field) => fieldNames.has(field))
+)
 
 if (
   !attacks ||
@@ -72,44 +111,11 @@ if (
   Array.isArray(attacks) ||
   !Array.isArray(items) ||
   !Array.isArray(itemCategories) ||
-  !Array.isArray(fields) ||
-  fields.length !== 9 ||
-  fields.some(
-    (field) =>
-      !field ||
-      typeof field.id !== 'string' ||
-      !/^[a-z0-9]+$/.test(field.id) ||
-      typeof field.name !== 'string' ||
-      typeof field.code !== 'string' ||
-      typeof field.image !== 'string'
-  ) ||
-  new Set(fields.map((field) => field.id)).size !== fields.length ||
-  new Set(fields.map((field) => field.name)).size !== fields.length ||
-  !Array.isArray(digitamas) ||
-  digitamas.length !== fields.length ||
-  digitamas.some(
-    (digitama) =>
-      !digitama ||
-      typeof digitama.id !== 'string' ||
-      typeof digitama.name !== 'string' ||
-      typeof digitama.fieldId !== 'string' ||
-      !fields.some((field) => field.id === digitama.fieldId)
-  ) ||
-  new Set(digitamas.map((digitama) => digitama.id)).size !==
-    digitamas.length ||
-  new Set(digitamas.map((digitama) => digitama.fieldId)).size !==
-    fields.length ||
-  digimons.some(
-    (species) =>
-      !Array.isArray(species.fields) ||
-      species.fields.length === 0 ||
-      species.fields.some((field) => !fieldNames.has(field))
-  )
+  !validFields ||
+  !validDigitamas ||
+  !validSpeciesFields
 ) {
-  throw new Error(
-    'The shared game catalogs contain invalid attacks, items, Fields, ' +
-      'Digitamas, or species Field references.'
-  )
+  throw new Error('The shared game catalogs contain invalid data.')
 }
 
 await mkdir(outputDirectory, { recursive: true })
@@ -134,10 +140,14 @@ await Promise.all(
   )
 )
 
-console.log(
-  `Synced shared catalogs from ${catalogRef}: ` +
-    `${digimons.length} Digimon, ${Object.keys(attacks).length} attacks, ` +
-    `${items.length} items, ${fields.length} Fields, ` +
-    `${digitamas.length} Digitamas, ` +
-    `${itemCategories.length} item categories.`
-)
+const summary = [
+  `Synced shared catalogs from ${catalogRef}:`,
+  `${digimons.length} Digimon,`,
+  `${Object.keys(attacks).length} attacks,`,
+  `${items.length} items,`,
+  `${fields.length} Fields,`,
+  `${digitamas.length} Digitamas,`,
+  `${itemCategories.length} item categories.`
+].join(' ')
+
+console.log(summary)
