@@ -18,6 +18,10 @@ jobs:
         with:
           node-version: 22
       - run: npm install
+      - name: Temporary formatting diagnostic
+        run: |
+          npx prettier --write scripts/sync-shared-catalogs.mjs src/players/player-friend-gifts.service.ts
+          git diff -- scripts/sync-shared-catalogs.mjs src/players/player-friend-gifts.service.ts
       - run: npm run format:check
       - run: node --check scripts/geojson-feature-reader.mjs
       - run: node --check scripts/import-access-points.mjs
