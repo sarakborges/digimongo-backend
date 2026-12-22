@@ -1,4 +1,3 @@
-import { randomUUID } from 'node:crypto'
 import {
   BadRequestException,
   ConflictException,
@@ -15,16 +14,16 @@ import {
   validateGameplayActionIdempotencyKey
 } from './player-gameplay.helper.js'
 import { PlayerGameplayRepository } from './player-gameplay.repository.js'
-import { PlayerItemsService } from './player-items.service.js'
+import { createPlayerDigitama } from './create-player-digitama.helper.js'
 
 const MAX_PLAYER_DIGITAMAS = 9
+const MAX_PLAYER_GIFTS = 20
 
 @Injectable()
 export class PlayerAccessPointActionsService {
   constructor(
     private readonly database: DatabaseService,
-    private readonly repository: PlayerGameplayRepository,
-    private readonly items: PlayerItemsService
+    private readonly repository: PlayerGameplayRepository
   ) {}
 
   async collectAccessPoint(
@@ -148,18 +147,31 @@ export class PlayerAccessPointActionsService {
       }
 
       const cooldownUntil = nowMs + cooldownMs
-      const { profile: nextProfile, rewards } = createAccessPointProfile(
+      const { profile: progressedProfile, rewards } = createAccessPointProfile(
         profile,
         accessPointId,
         cooldownUntil,
         now
       )
+      const currentAvailableGifts = Math.min(
+        MAX_PLAYER_GIFTS,
+        Math.max(0, Math.floor(Number(profile.availableGifts) || 0))
+      )
+      const nextAvailableGifts = Math.min(
+        MAX_PLAYER_GIFTS,
+        currentAvailableGifts + 1
+      )
+      const grantedGifts = nextAvailableGifts - currentAvailableGifts
+      const nextProfile = {
+        ...progressedProfile,
+        availableGifts: nextAvailableGifts
+      }
       const storedDigitamas = Array.isArray(currentState.digitamas)
         ? currentState.digitamas
         : []
       const digitama =
         storedDigitamas.length < MAX_PLAYER_DIGITAMAS
-          ? { id: randomUUID(), foundAt: nowMs }
+          ? createPlayerDigitama(nowMs)
           : null
       const digitamas = digitama
         ? [...storedDigitamas, digitama]
@@ -169,17 +181,17 @@ export class PlayerAccessPointActionsService {
         'UPDATE players SET state = $2::jsonb, updated_at = NOW() WHERE id = $1 RETURNING state',
         [player.id, JSON.stringify(nextState)]
       )
-      const gift = await this.items.grantItem(client, player.id, 'gift', 1)
-      const itemRewards = gift
-        ? [
-            {
-              itemId: gift.itemId,
-              quantity: gift.granted,
-              totalQuantity: gift.quantity,
-              maxQuantity: gift.maxQuantity
-            }
-          ]
-        : []
+      const itemRewards =
+        grantedGifts > 0
+          ? [
+              {
+                itemId: 'gift',
+                quantity: grantedGifts,
+                totalQuantity: nextAvailableGifts,
+                maxQuantity: MAX_PLAYER_GIFTS
+              }
+            ]
+          : []
       const result = {
         cooldownUntil,
         rewards: {

@@ -41,7 +41,7 @@ export class PlayerItemsService {
   async getInventory(userId: string) {
     const playerId = await this.players.resolvePlayerId(userId)
     const result = await this.database.query<InventoryRow>(
-      'SELECT item_id, quantity FROM player_inventory WHERE player_id = $1',
+      "SELECT item_id, quantity FROM player_inventory WHERE player_id = $1 AND item_id <> 'gift'",
       [playerId]
     )
 
@@ -59,6 +59,12 @@ export class PlayerItemsService {
     itemId: string,
     quantity: number
   ) {
+    if (itemId === 'gift') {
+      throw new BadRequestException(
+        'Gifts are stored in the player profile, not the inventory.'
+      )
+    }
+
     const item = ITEM_CATALOG.find(
       (catalogItem) =>
         catalogItem.id === itemId && catalogItem.enabled !== false

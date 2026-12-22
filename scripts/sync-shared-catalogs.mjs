@@ -1,7 +1,7 @@
 import { mkdir, writeFile } from 'node:fs/promises'
 import { resolve } from 'node:path'
 
-const DEFAULT_CATALOG_REF = 'aa2039320c97910eed78e5c564e3af37fbf3b482'
+const DEFAULT_CATALOG_REF = '23227f750395ee7989bdc84fd5cd6d16c9a336fc'
 const RAW_CONTENT_BASE_URL = 'https://raw.githubusercontent.com/'
 const catalogRef = process.env.DIGIMONGO_CATALOGS_REF ?? DEFAULT_CATALOG_REF
 const catalogRoot = [
@@ -17,7 +17,8 @@ async function fetchJson(path) {
 
   if (!response.ok) {
     throw new Error(
-      `Failed to fetch catalog "${path}": ${response.status} ${response.statusText}`
+      `Failed to fetch catalog "${path}": ${response.status} ` +
+        response.statusText
     )
   }
 
@@ -32,40 +33,83 @@ if (
   manifest.digimons.some(
     (id) => typeof id !== 'string' || !/^[a-z0-9-]+$/.test(id)
   ) ||
-  new Set(manifest.digimons).size !== manifest.digimons.length
+  new Set(manifest.digimons).size !== manifest.digimons.length ||
+  typeof manifest.fields !== 'string' ||
+  typeof manifest.digitamas !== 'string'
 ) {
-  throw new Error('The shared catalog manifest contains invalid Digimon IDs.')
+  throw new Error('The shared catalog manifest contains invalid entries.')
 }
 
-const [attacks, items, itemCategories, digimons] = await Promise.all([
-  fetchJson(manifest.attacks),
-  fetchJson(manifest.items),
-  fetchJson(manifest.itemCategories),
-  Promise.all(
-    manifest.digimons.map(async (id) => {
-      const species = await fetchJson(`digimons/${id}.json`)
+const [attacks, items, itemCategories, fields, digitamas, digimons] =
+  await Promise.all([
+    fetchJson(manifest.attacks),
+    fetchJson(manifest.items),
+    fetchJson(manifest.itemCategories),
+    fetchJson(manifest.fields),
+    fetchJson(manifest.digitamas),
+    Promise.all(
+      manifest.digimons.map(async (id) => {
+        const species = await fetchJson(`digimons/${id}.json`)
 
-      if (!species || species.id !== id) {
-        throw new Error(
-          `The shared Digimon catalog entry "${id}" has a mismatched ID.`
-        )
-      }
+        if (!species || species.id !== id) {
+          throw new Error(
+            `The shared Digimon catalog entry "${id}" has a mismatched ID.`
+          )
+        }
 
-      return species
-    })
+        return species
+      })
+    )
+  ])
+
+const validFields =
+  Array.isArray(fields) &&
+  fields.length === 9 &&
+  fields.every(
+    (field) =>
+      field &&
+      typeof field.id === 'string' &&
+      /^[a-z0-9]+$/.test(field.id) &&
+      typeof field.name === 'string' &&
+      typeof field.code === 'string' &&
+      typeof field.image === 'string'
   )
-])
+
+const fieldIds = new Set(validFields ? fields.map((field) => field.id) : [])
+const fieldNames = new Set(validFields ? fields.map((field) => field.name) : [])
+
+const validDigitamas =
+  validFields &&
+  Array.isArray(digitamas) &&
+  digitamas.length === fields.length &&
+  digitamas.every(
+    (digitama) =>
+      digitama &&
+      typeof digitama.id === 'string' &&
+      typeof digitama.name === 'string' &&
+      fieldIds.has(digitama.fieldId)
+  ) &&
+  new Set(digitamas.map((digitama) => digitama.id)).size === digitamas.length &&
+  new Set(digitamas.map((digitama) => digitama.fieldId)).size === fields.length
+
+const validSpeciesFields = digimons.every(
+  (species) =>
+    Array.isArray(species.fields) &&
+    species.fields.length > 0 &&
+    species.fields.every((field) => fieldNames.has(field))
+)
 
 if (
   !attacks ||
   typeof attacks !== 'object' ||
   Array.isArray(attacks) ||
   !Array.isArray(items) ||
-  !Array.isArray(itemCategories)
+  !Array.isArray(itemCategories) ||
+  !validFields ||
+  !validDigitamas ||
+  !validSpeciesFields
 ) {
-  throw new Error(
-    'The shared catalog contains an invalid attacks or items catalog.'
-  )
+  throw new Error('The shared game catalogs contain invalid data.')
 }
 
 await mkdir(outputDirectory, { recursive: true })
@@ -75,6 +119,8 @@ const files = {
   'attacks.json': attacks,
   'items.json': items,
   'item-categories.json': itemCategories,
+  'fields.json': fields,
+  'digitamas.json': digitamas,
   'digimons.json': digimons
 }
 
@@ -88,6 +134,14 @@ await Promise.all(
   )
 )
 
-console.log(
-  `Synced shared catalogs from ${catalogRef}: ${digimons.length} Digimon, ${Object.keys(attacks).length} attacks, ${items.length} items, ${itemCategories.length} item categories.`
-)
+const summary = [
+  `Synced shared catalogs from ${catalogRef}:`,
+  `${digimons.length} Digimon,`,
+  `${Object.keys(attacks).length} attacks,`,
+  `${items.length} items,`,
+  `${fields.length} Fields,`,
+  `${digitamas.length} Digitamas,`,
+  `${itemCategories.length} item categories.`
+].join(' ')
+
+console.log(summary)
