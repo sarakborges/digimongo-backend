@@ -17,7 +17,8 @@ async function fetchJson(path) {
 
   if (!response.ok) {
     throw new Error(
-      `Failed to fetch catalog "${path}": ${response.status} ${response.statusText}`
+      `Failed to fetch catalog "${path}": ${response.status} ` +
+        response.statusText
     )
   }
 
@@ -106,7 +107,8 @@ if (
   )
 ) {
   throw new Error(
-    'The shared game catalogs contain invalid attacks, items, Fields, Digitamas, or species Field references.'
+    'The shared game catalogs contain invalid attacks, items, Fields, ' +
+      'Digitamas, or species Field references.'
   )
 }
 
@@ -133,5 +135,9 @@ await Promise.all(
 )
 
 console.log(
-  `Synced shared catalogs from ${catalogRef}: ${digimons.length} Digimon, ${Object.keys(attacks).length} attacks, ${items.length} items, ${fields.length} Fields, ${digitamas.length} Digitamas, ${itemCategories.length} item categories.`
+  `Synced shared catalogs from ${catalogRef}: ` +
+    `${digimons.length} Digimon, ${Object.keys(attacks).length} attacks, ` +
+    `${items.length} items, ${fields.length} Fields, ` +
+    `${digitamas.length} Digitamas, ` +
+    `${itemCategories.length} item categories.`
 )
