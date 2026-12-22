@@ -1,0 +1,18 @@
+name: Temporary dungeon helper formatter
+
+on:
+  push:
+    branches:
+      - fix/dungeon-coverage-from-postgres
+
+jobs:
+  format:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: npm install
+      - name: Print formatted dungeon helper
+        run: npx prettier src/access-points/dungeon-distribution.helper.ts
