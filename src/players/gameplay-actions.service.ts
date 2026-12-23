@@ -2,13 +2,15 @@ import { Injectable } from '@nestjs/common'
 import { PlayerAccessPointActionsService } from './player-access-point-actions.service.js'
 import { PlayerCaptureActionsService } from './player-capture-actions.service.js'
 import { PlayerDigimonActionsService } from './player-digimon-actions.service.js'
+import { PlayerDigimonEvolutionService } from './player-digimon-evolution.service.js'
 
 @Injectable()
 export class GameplayActionsService {
   constructor(
     private readonly captures: PlayerCaptureActionsService,
     private readonly accessPoints: PlayerAccessPointActionsService,
-    private readonly digimons: PlayerDigimonActionsService
+    private readonly digimons: PlayerDigimonActionsService,
+    private readonly evolution: PlayerDigimonEvolutionService
   ) {}
 
   captureSpawn(userId: string, spawnId: string, noErrors: boolean) {
@@ -33,6 +35,22 @@ export class GameplayActionsService {
 
   powerUpDigimon(userId: string, digimonId: string, idempotencyKey: string) {
     return this.digimons.powerUpDigimon(userId, digimonId, idempotencyKey)
+  }
+
+  evolveDigimon(
+    userId: string,
+    digimonId: string,
+    patternId: string,
+    composition: string,
+    idempotencyKey: string
+  ) {
+    return this.evolution.evolveDigimon(
+      userId,
+      digimonId,
+      patternId,
+      composition,
+      idempotencyKey
+    )
   }
 
   renameDigimon(userId: string, digimonId: string, nickname: string) {

@@ -23,7 +23,7 @@ import { CaptureSpawnDto } from './dto/capture-spawn.dto.js'
 import { CollectAccessPointDto } from './dto/collect-access-point.dto.js'
 import { CreateFriendRequestDto } from './dto/create-friend-request.dto.js'
 import { PlayerBootstrapDto } from './dto/player-bootstrap.dto.js'
-import { DigimonActionDto, RenameDigimonDto } from './dto/player-actions.dto.js'
+import { DigimonActionDto, EvolveDigimonDto, RenameDigimonDto } from './dto/player-actions.dto.js'
 import { PlayerStateDto } from './dto/player-state.dto.js'
 import { GameplayActionsService } from './gameplay-actions.service.js'
 import { PlayerFriendsService } from './player-friends.service.js'
@@ -278,6 +278,25 @@ export class PlayersController {
     return this.gameplay.powerUpDigimon(
       request.userId,
       body.digimonId,
+      idempotencyKey
+    )
+  }
+
+  @Post('digimons/evolve')
+  @ApiOperation({
+    summary: 'Evolui um Digimon consumindo uma composição de recursos validada no servidor'
+  })
+  @ApiHeader({ name: 'Idempotency-Key', required: true })
+  evolveDigimon(
+    @Req() request: PlayerRequest,
+    @Body() body: EvolveDigimonDto,
+    @Headers('idempotency-key') idempotencyKey: string
+  ) {
+    return this.gameplay.evolveDigimon(
+      request.userId,
+      body.digimonId,
+      body.patternId,
+      body.composition,
       idempotencyKey
     )
   }

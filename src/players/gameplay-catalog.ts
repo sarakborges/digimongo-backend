@@ -1,5 +1,6 @@
 import attackCatalog from '../catalogs/shared/attacks.json' with { type: 'json' }
 import digimonCatalog from '../catalogs/shared/digimons.json' with { type: 'json' }
+import patternCatalog from '../catalogs/shared/patterns.json' with { type: 'json' }
 
 export type GameplayAttack = {
   id: string
@@ -10,15 +11,34 @@ export type GameplayAttack = {
   cooldown: number
 }
 
+export type GameplayPatternRequirement = {
+  type: 'digitalEnergy' | 'fieldCode' | 'attributeCode' | 'speciesCode'
+  resourceId: string
+  percentage: number
+  amountPerUnit: number
+}
+
+export type GameplayPattern = {
+  id: string
+  targetSpeciesId: string
+  requirements: GameplayPatternRequirement[]
+}
+
 export type GameplaySpecies = {
   id: string
   name: string
   fields: string[]
   attribute: string
   attackIds: string[]
+  patternIds?: string[]
   patternDropChance: number
   codeFragmentDrop: { min: number; max: number }
 }
+
+const patternEntries = patternCatalog as unknown as GameplayPattern[]
+
+export const GAMEPLAY_PATTERNS: Record<string, GameplayPattern> =
+  Object.fromEntries(patternEntries.map((pattern) => [pattern.id, pattern]))
 
 export const GAMEPLAY_ATTACKS = attackCatalog as unknown as Record<
   string,
@@ -37,6 +57,7 @@ export const GAMEPLAY_SPECIES: Record<string, GameplaySpecies> =
         fields: species.fields,
         attribute: species.attribute,
         attackIds: species.attackIds,
+        patternIds: species.patternIds ?? [],
         patternDropChance: species.patternDropChance,
         codeFragmentDrop: species.codeFragmentDrop
       }
