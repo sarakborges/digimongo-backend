@@ -93,7 +93,7 @@
   {
     "id": "wild-common",
     "kind": "wild",
-    "version": 5,
+    "version": 6,
     "entries": [
       {
         "weight": 4,
@@ -246,6 +246,158 @@
       {
         "weight": 1,
         "speciesId": "sakuttomon"
+      },
+      {
+        "weight": 1,
+        "speciesId": "agumon"
+      },
+      {
+        "weight": 1,
+        "speciesId": "angoramon"
+      },
+      {
+        "weight": 1,
+        "speciesId": "armadimon"
+      },
+      {
+        "weight": 1,
+        "speciesId": "candmon"
+      },
+      {
+        "weight": 1,
+        "speciesId": "dorumon"
+      },
+      {
+        "weight": 1,
+        "speciesId": "falcomon-2006"
+      },
+      {
+        "weight": 1,
+        "speciesId": "gabumon"
+      },
+      {
+        "weight": 1,
+        "speciesId": "gaomon"
+      },
+      {
+        "weight": 1,
+        "speciesId": "gazimon"
+      },
+      {
+        "weight": 1,
+        "speciesId": "gomamon"
+      },
+      {
+        "weight": 1,
+        "speciesId": "guilmon"
+      },
+      {
+        "weight": 1,
+        "speciesId": "hagurumon"
+      },
+      {
+        "weight": 1,
+        "speciesId": "hawkmon"
+      },
+      {
+        "weight": 1,
+        "speciesId": "herissmon"
+      },
+      {
+        "weight": 1,
+        "speciesId": "impmon"
+      },
+      {
+        "weight": 1,
+        "speciesId": "jellymon"
+      },
+      {
+        "weight": 1,
+        "speciesId": "kamemon"
+      },
+      {
+        "weight": 1,
+        "speciesId": "keramon"
+      },
+      {
+        "weight": 1,
+        "speciesId": "labramon"
+      },
+      {
+        "weight": 1,
+        "speciesId": "lalamon"
+      },
+      {
+        "weight": 1,
+        "speciesId": "liollmon"
+      },
+      {
+        "weight": 1,
+        "speciesId": "loogamon"
+      },
+      {
+        "weight": 1,
+        "speciesId": "lopmon"
+      },
+      {
+        "weight": 1,
+        "speciesId": "ludomon"
+      },
+      {
+        "weight": 1,
+        "speciesId": "lunamon"
+      },
+      {
+        "weight": 1,
+        "speciesId": "monodramon"
+      },
+      {
+        "weight": 1,
+        "speciesId": "palmon"
+      },
+      {
+        "weight": 1,
+        "speciesId": "patamon"
+      },
+      {
+        "weight": 1,
+        "speciesId": "piyomon"
+      },
+      {
+        "weight": 1,
+        "speciesId": "plotmon"
+      },
+      {
+        "weight": 1,
+        "speciesId": "pteromon"
+      },
+      {
+        "weight": 1,
+        "speciesId": "pulsemon"
+      },
+      {
+        "weight": 1,
+        "speciesId": "renamon"
+      },
+      {
+        "weight": 1,
+        "speciesId": "ryudamon"
+      },
+      {
+        "weight": 1,
+        "speciesId": "tentomon"
+      },
+      {
+        "weight": 1,
+        "speciesId": "terriermon"
+      },
+      {
+        "weight": 1,
+        "speciesId": "v-mon"
+      },
+      {
+        "weight": 1,
+        "speciesId": "wormmon"
       }
     ]
   }
