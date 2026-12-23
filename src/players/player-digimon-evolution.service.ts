@@ -185,7 +185,7 @@ export class PlayerDigimonEvolutionService {
         )
       }
 
-      let attacks
+      let attacks: ReturnType<typeof selectGameplayAttacks>
       try {
         attacks = selectGameplayAttacks(targetSpecies.attackIds)
       } catch {

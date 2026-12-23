@@ -94,6 +94,7 @@ const validDigitamas =
   new Set(digitamas.map((digitama) => digitama.id)).size === digitamas.length &&
   new Set(digitamas.map((digitama) => digitama.fieldId)).size === fields.length
 
+const digimonIds = new Set(digimons.map((species) => species.id))
 const validPatterns =
   Array.isArray(patterns) &&
   patterns.every(
@@ -114,12 +115,24 @@ const validPatterns =
           requirement.percentage > 0 &&
           requirement.percentage <= 100 &&
           Number.isSafeInteger(requirement.amountPerUnit) &&
-          requirement.amountPerUnit > 0
-      )
+          requirement.amountPerUnit > 0 &&
+          (requirement.type !== 'fieldCode' ||
+            fieldNames.has(requirement.resourceId)) &&
+          (requirement.type !== 'speciesCode' ||
+            digimonIds.has(requirement.resourceId)) &&
+          (requirement.type !== 'attributeCode' ||
+            ['Data', 'Vaccine', 'Virus', 'No Attribute'].includes(requirement.resourceId)) &&
+          (requirement.type !== 'digitalEnergy' ||
+            requirement.resourceId === 'digitalEnergy')
+      ) &&
+      new Set(
+        pattern.requirements.map(
+          (requirement) => requirement.type + ':' + requirement.resourceId
+        )
+      ).size === pattern.requirements.length
   ) &&
   new Set(patterns.map((pattern) => pattern.id)).size === patterns.length
 
-const digimonIds = new Set(digimons.map((species) => species.id))
 const patternIds = new Set(validPatterns ? patterns.map((pattern) => pattern.id) : [])
 const validPatternTargets =
   validPatterns &&
