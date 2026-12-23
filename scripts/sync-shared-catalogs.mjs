@@ -1,7 +1,7 @@
 import { mkdir, writeFile } from 'node:fs/promises'
 import { resolve } from 'node:path'
 
-const DEFAULT_CATALOG_REF = '254eaae61cedfaeacd6d4bea25f382239e47ad63'
+const DEFAULT_CATALOG_REF = '9195a33ab1a0e84ae050b25f89f93aabd95031b1'
 const RAW_CONTENT_BASE_URL = 'https://raw.githubusercontent.com/'
 const catalogRef = process.env.DIGIMONGO_CATALOGS_REF ?? DEFAULT_CATALOG_REF
 const catalogRoot = [
@@ -35,18 +35,20 @@ if (
   ) ||
   new Set(manifest.digimons).size !== manifest.digimons.length ||
   typeof manifest.fields !== 'string' ||
-  typeof manifest.digitamas !== 'string'
+  typeof manifest.digitamas !== 'string' ||
+  typeof manifest.patterns !== 'string'
 ) {
   throw new Error('The shared catalog manifest contains invalid entries.')
 }
 
-const [attacks, items, itemCategories, fields, digitamas, digimons] =
+const [attacks, items, itemCategories, fields, digitamas, patterns, digimons] =
   await Promise.all([
     fetchJson(manifest.attacks),
     fetchJson(manifest.items),
     fetchJson(manifest.itemCategories),
     fetchJson(manifest.fields),
     fetchJson(manifest.digitamas),
+    fetchJson(manifest.patterns),
     Promise.all(
       manifest.digimons.map(async (id) => {
         const species = await fetchJson(`digimons/${id}.json`)
@@ -92,6 +94,64 @@ const validDigitamas =
   new Set(digitamas.map((digitama) => digitama.id)).size === digitamas.length &&
   new Set(digitamas.map((digitama) => digitama.fieldId)).size === fields.length
 
+const digimonIds = new Set(digimons.map((species) => species.id))
+const validPatterns =
+  Array.isArray(patterns) &&
+  patterns.every(
+    (pattern) =>
+      pattern &&
+      typeof pattern.id === 'string' &&
+      /^[a-z0-9-]+$/.test(pattern.id) &&
+      typeof pattern.targetSpeciesId === 'string' &&
+      Array.isArray(pattern.requirements) &&
+      pattern.requirements.length > 0 &&
+      pattern.requirements.every(
+        (requirement) =>
+          requirement &&
+          [
+            'digitalEnergy',
+            'fieldCode',
+            'attributeCode',
+            'speciesCode'
+          ].includes(requirement.type) &&
+          typeof requirement.resourceId === 'string' &&
+          requirement.resourceId.trim().length > 0 &&
+          Number.isFinite(requirement.percentage) &&
+          requirement.percentage > 0 &&
+          requirement.percentage <= 100 &&
+          Number.isSafeInteger(requirement.amountPerUnit) &&
+          requirement.amountPerUnit > 0 &&
+          (requirement.type !== 'fieldCode' ||
+            fieldNames.has(requirement.resourceId)) &&
+          (requirement.type !== 'speciesCode' ||
+            digimonIds.has(requirement.resourceId)) &&
+          (requirement.type !== 'attributeCode' ||
+            ['Data', 'Vaccine', 'Virus', 'No Attribute'].includes(
+              requirement.resourceId
+            )) &&
+          (requirement.type !== 'digitalEnergy' ||
+            requirement.resourceId === 'digitalEnergy')
+      ) &&
+      new Set(
+        pattern.requirements.map(
+          (requirement) => requirement.type + ':' + requirement.resourceId
+        )
+      ).size === pattern.requirements.length
+  ) &&
+  new Set(patterns.map((pattern) => pattern.id)).size === patterns.length
+
+const patternIds = new Set(
+  validPatterns ? patterns.map((pattern) => pattern.id) : []
+)
+const validPatternTargets =
+  validPatterns &&
+  patterns.every((pattern) => digimonIds.has(pattern.targetSpeciesId))
+const validSpeciesPatterns = digimons.every(
+  (species) =>
+    Array.isArray(species.patternIds ?? []) &&
+    (species.patternIds ?? []).every((patternId) => patternIds.has(patternId))
+)
+
 const validSpeciesFields = digimons.every(
   (species) =>
     Array.isArray(species.fields) &&
@@ -107,7 +167,10 @@ if (
   !Array.isArray(itemCategories) ||
   !validFields ||
   !validDigitamas ||
-  !validSpeciesFields
+  !validSpeciesFields ||
+  !validPatterns ||
+  !validPatternTargets ||
+  !validSpeciesPatterns
 ) {
   throw new Error('The shared game catalogs contain invalid data.')
 }
@@ -121,6 +184,7 @@ const files = {
   'item-categories.json': itemCategories,
   'fields.json': fields,
   'digitamas.json': digitamas,
+  'patterns.json': patterns,
   'digimons.json': digimons
 }
 
@@ -141,6 +205,7 @@ const summary = [
   `${items.length} items,`,
   `${fields.length} Fields,`,
   `${digitamas.length} Digitamas,`,
+  `${patterns.length} evolution Patterns,`,
   `${itemCategories.length} item categories.`
 ].join(' ')
 

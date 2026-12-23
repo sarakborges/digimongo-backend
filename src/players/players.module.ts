@@ -8,6 +8,7 @@ import { PlayerTokenGuard } from './player-token.guard.js'
 import { PlayerAccessPointActionsService } from './player-access-point-actions.service.js'
 import { PlayerCaptureActionsService } from './player-capture-actions.service.js'
 import { PlayerDigimonActionsService } from './player-digimon-actions.service.js'
+import { PlayerDigimonEvolutionService } from './player-digimon-evolution.service.js'
 import { GameplayActionsService } from './gameplay-actions.service.js'
 import { PlayerGameplayRepository } from './player-gameplay.repository.js'
 import { PlayerItemsService } from './player-items.service.js'
@@ -27,6 +28,7 @@ import { PlayersController } from './players.controller.js'
     PlayerCaptureActionsService,
     PlayerAccessPointActionsService,
     PlayerDigimonActionsService,
+    PlayerDigimonEvolutionService,
     PlayerGameplayRepository,
     PlayerItemsService,
     PlayerTokenGuard
