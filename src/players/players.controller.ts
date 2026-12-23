@@ -128,8 +128,17 @@ export class PlayersController {
   @ApiOperation({
     summary: 'Atualiza apenas as preferências editáveis do jogador'
   })
-  updateState(@Req() request: PlayerRequest, @Body() patch: PlayerStateDto) {
-    return this.players.updateState(request.userId, patch)
+  async updateState(
+    @Req() request: PlayerRequest,
+    @Body() patch: PlayerStateDto
+  ) {
+    const result = await this.players.updateState(request.userId, patch)
+
+    if (patch.profile?.name !== undefined) {
+      await this.friends.notifyFriendsProfileUpdated(request.userId)
+    }
+
+    return result
   }
 
   @Get('inventory')
@@ -165,11 +174,13 @@ export class PlayersController {
 
   @Post('friends/:friendId/gifts/open')
   @ApiOperation({ summary: 'Abre um gift recebido e concede suas recompensas' })
-  openFriendGift(
+  async openFriendGift(
     @Req() request: PlayerRequest,
     @Param('friendId', new ParseUUIDPipe()) friendId: string
   ) {
-    return this.friendGifts.openGift(request.userId, friendId)
+    const result = await this.friendGifts.openGift(request.userId, friendId)
+    await this.friends.notifyFriendsProfileUpdated(request.userId)
+    return result
   }
 
   @Post('friends/requests')
@@ -209,27 +220,34 @@ export class PlayersController {
   @ApiOperation({
     summary: 'Captura um spawn e calcula as recompensas no servidor'
   })
-  captureSpawn(@Req() request: PlayerRequest, @Body() body: CaptureSpawnDto) {
-    return this.gameplay.captureSpawn(
+  async captureSpawn(
+    @Req() request: PlayerRequest,
+    @Body() body: CaptureSpawnDto
+  ) {
+    const result = await this.gameplay.captureSpawn(
       request.userId,
       body.spawnId,
       body.noErrors
     )
+    await this.friends.notifyFriendsProfileUpdated(request.userId)
+    return result
   }
 
   @Post('access-points/interactions')
   @ApiOperation({ summary: 'Coleta a recompensa de um Access Point' })
   @ApiHeader({ name: 'Idempotency-Key', required: true })
-  collectAccessPoint(
+  async collectAccessPoint(
     @Req() request: PlayerRequest,
     @Body() body: CollectAccessPointDto,
     @Headers('idempotency-key') idempotencyKey: string
   ) {
-    return this.gameplay.collectAccessPoint(
+    const result = await this.gameplay.collectAccessPoint(
       request.userId,
       body.accessPointId,
       idempotencyKey
     )
+    await this.friends.notifyFriendsProfileUpdated(request.userId)
+    return result
   }
 
   @Post('digimons/decompose')
