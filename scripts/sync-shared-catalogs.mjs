@@ -108,7 +108,12 @@ const validPatterns =
       pattern.requirements.every(
         (requirement) =>
           requirement &&
-          ['digitalEnergy', 'fieldCode', 'attributeCode', 'speciesCode'].includes(requirement.type) &&
+          [
+            'digitalEnergy',
+            'fieldCode',
+            'attributeCode',
+            'speciesCode'
+          ].includes(requirement.type) &&
           typeof requirement.resourceId === 'string' &&
           requirement.resourceId.trim().length > 0 &&
           Number.isFinite(requirement.percentage) &&
@@ -121,7 +126,9 @@ const validPatterns =
           (requirement.type !== 'speciesCode' ||
             digimonIds.has(requirement.resourceId)) &&
           (requirement.type !== 'attributeCode' ||
-            ['Data', 'Vaccine', 'Virus', 'No Attribute'].includes(requirement.resourceId)) &&
+            ['Data', 'Vaccine', 'Virus', 'No Attribute'].includes(
+              requirement.resourceId
+            )) &&
           (requirement.type !== 'digitalEnergy' ||
             requirement.resourceId === 'digitalEnergy')
       ) &&
@@ -133,7 +140,9 @@ const validPatterns =
   ) &&
   new Set(patterns.map((pattern) => pattern.id)).size === patterns.length
 
-const patternIds = new Set(validPatterns ? patterns.map((pattern) => pattern.id) : [])
+const patternIds = new Set(
+  validPatterns ? patterns.map((pattern) => pattern.id) : []
+)
 const validPatternTargets =
   validPatterns &&
   patterns.every((pattern) => digimonIds.has(pattern.targetSpeciesId))
