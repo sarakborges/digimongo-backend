@@ -114,12 +114,12 @@ export class PlayerFriendsService {
       [playerId]
     )
     const player = codeResult.rows[0]
-    const friendCode = player?.friend_code
 
-    if (!friendCode) {
+    if (!player?.friend_code) {
       throw new NotFoundException('Friend Code não encontrado.')
     }
 
+    const friendCode = player.friend_code
     const viewerProfile = asRecord(asRecord(player.state).profile)
     const availableGifts = Math.min(
       20,
