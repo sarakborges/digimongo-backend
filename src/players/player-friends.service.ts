@@ -109,10 +109,7 @@ export class PlayerFriendsService {
     const codeResult = await this.database.query<{
       friend_code: string
       state: Record<string, unknown>
-    }>(
-      'SELECT friend_code, state FROM players WHERE id = $1',
-      [playerId]
-    )
+    }>('SELECT friend_code, state FROM players WHERE id = $1', [playerId])
     const player = codeResult.rows[0]
 
     if (!player?.friend_code) {
