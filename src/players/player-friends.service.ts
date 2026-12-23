@@ -9,11 +9,30 @@ import { WorldRealtimeRegistry } from '../realtime/world-realtime-registry.servi
 import { PlayersService } from './players.service.js'
 
 type FriendCodeRow = { id: string; auth_user_id: string | null }
+type FriendProfile = {
+  id: string
+  name: string
+  experience: number
+  dailyStreaks: {
+    captures: { lastDate: string; days: number }
+    accessPoints: { lastDate: string; days: number }
+  }
+  availableGifts: number
+  giftStatus: 'none' | 'sent' | 'received' | 'sent-today'
+}
+
+type PublicFriendProfile = Pick<
+  FriendProfile,
+  'id' | 'name' | 'experience' | 'dailyStreaks'
+>
+
 type FriendRow = {
   id: string
   friendship_id: string
   name: string
   friend_code: string
+  friend_state: Record<string, unknown>
+  gift_status: FriendProfile['giftStatus']
   received_gift_sent_at: Date | null
   sent_gift_sent_at: Date | null
 }
@@ -32,6 +51,7 @@ type FriendState = {
     friendCode: string
     pendingGiftReceivedAt: string | null
     pendingGiftSentAt: string | null
+    profile: FriendProfile
   }[]
   sentRequests: FriendRequest[]
   receivedRequests: FriendRequest[]
@@ -41,6 +61,39 @@ type FriendRequest = {
   name: string
   friendCode: string
   createdAt: string
+}
+
+function asRecord(value: unknown): Record<string, unknown> {
+  return typeof value === 'object' && value !== null && !Array.isArray(value)
+    ? (value as Record<string, unknown>)
+    : {}
+}
+
+function toDailyStreak(value: unknown) {
+  const streak = asRecord(value)
+  return {
+    lastDate: typeof streak.lastDate === 'string' ? streak.lastDate : '',
+    days: Math.max(0, Number(streak.days) || 0)
+  }
+}
+
+function toPublicFriendProfile(
+  id: string,
+  name: string,
+  state: Record<string, unknown>
+): PublicFriendProfile {
+  const profile = asRecord(asRecord(state).profile)
+  const dailyStreaks = asRecord(profile.dailyStreaks)
+
+  return {
+    id,
+    name,
+    experience: Math.max(0, Number(profile.experience) || 0),
+    dailyStreaks: {
+      captures: toDailyStreak(dailyStreaks.captures),
+      accessPoints: toDailyStreak(dailyStreaks.accessPoints)
+    }
+  }
 }
 
 @Injectable()
@@ -53,15 +106,22 @@ export class PlayerFriendsService {
 
   async getFriends(userId: string): Promise<FriendState> {
     const playerId = await this.players.resolvePlayerId(userId)
-    const codeResult = await this.database.query<{ friend_code: string }>(
-      'SELECT friend_code FROM players WHERE id = $1',
-      [playerId]
-    )
-    const friendCode = codeResult.rows[0]?.friend_code
+    const codeResult = await this.database.query<{
+      friend_code: string
+      state: Record<string, unknown>
+    }>('SELECT friend_code, state FROM players WHERE id = $1', [playerId])
+    const player = codeResult.rows[0]
 
-    if (!friendCode) {
+    if (!player?.friend_code) {
       throw new NotFoundException('Friend Code não encontrado.')
     }
+
+    const friendCode = player.friend_code
+    const viewerProfile = asRecord(asRecord(player.state).profile)
+    const availableGifts = Math.min(
+      20,
+      Math.max(0, Math.floor(Number(viewerProfile.availableGifts) || 0))
+    )
 
     const friendsResult = await this.database.query<FriendRow>(
       `SELECT
@@ -69,6 +129,28 @@ export class PlayerFriendsService {
          request.id AS friendship_id,
          COALESCE(NULLIF(other.state #>> '{profile,name}', ''), 'Unknown Player') AS name,
          other.friend_code,
+         other.state AS friend_state,
+         CASE
+           WHEN EXISTS (
+             SELECT 1 FROM player_friend_gifts gift
+             WHERE gift.sender_id = other.id
+               AND gift.recipient_id = $1
+               AND gift.status = 'pending'
+           ) THEN 'received'
+           WHEN EXISTS (
+             SELECT 1 FROM player_friend_gifts gift
+             WHERE gift.sender_id = $1
+               AND gift.recipient_id = other.id
+               AND gift.status = 'pending'
+           ) THEN 'sent'
+           WHEN EXISTS (
+             SELECT 1 FROM player_friend_gifts gift
+             WHERE gift.sender_id = $1
+               AND gift.recipient_id = other.id
+               AND gift.sent_on = (NOW() AT TIME ZONE 'America/Sao_Paulo')::DATE
+           ) THEN 'sent-today'
+           ELSE 'none'
+         END AS gift_status,
          received_gift.sent_at AS received_gift_sent_at,
          sent_gift.sent_at AS sent_gift_sent_at
        FROM player_friend_requests request
@@ -135,7 +217,12 @@ export class PlayerFriendsService {
         friendCode: friend.friend_code,
         pendingGiftReceivedAt:
           friend.received_gift_sent_at?.toISOString() ?? null,
-        pendingGiftSentAt: friend.sent_gift_sent_at?.toISOString() ?? null
+        pendingGiftSentAt: friend.sent_gift_sent_at?.toISOString() ?? null,
+        profile: {
+          ...toPublicFriendProfile(friend.id, friend.name, friend.friend_state),
+          availableGifts,
+          giftStatus: friend.gift_status
+        }
       })),
       sentRequests: sentResult.rows.map((request) => this.toRequest(request)),
       receivedRequests: receivedResult.rows.map((request) =>
@@ -282,6 +369,50 @@ export class PlayerFriendsService {
     })
 
     return this.getFriends(userId)
+  }
+
+  async notifyFriendsProfileUpdated(userId: string): Promise<void> {
+    try {
+      const playerId = await this.players.resolvePlayerId(userId)
+      const [playerResult, friendsResult] = await Promise.all([
+        this.database.query<{ state: Record<string, unknown> }>(
+          'SELECT state FROM players WHERE id = $1',
+          [playerId]
+        ),
+        this.database.query<{ auth_user_id: string | null }>(
+          `SELECT other.auth_user_id
+           FROM player_friend_requests friendship
+           JOIN players other
+             ON other.id = CASE
+               WHEN friendship.requester_id = $1 THEN friendship.recipient_id
+               ELSE friendship.requester_id
+             END
+           WHERE friendship.status = 'accepted'
+             AND (friendship.requester_id = $1 OR friendship.recipient_id = $1)
+             AND other.auth_user_id IS NOT NULL`,
+          [playerId]
+        )
+      ])
+      const state = playerResult.rows[0]?.state
+      if (!state) return
+
+      const profile = asRecord(asRecord(state).profile)
+      const name =
+        typeof profile.name === 'string' && profile.name.trim()
+          ? profile.name
+          : 'Unknown Player'
+      const snapshot = toPublicFriendProfile(playerId, name, state)
+
+      friendsResult.rows.forEach(({ auth_user_id }) => {
+        this.notify(auth_user_id, {
+          type: 'friends.profile.updated',
+          friendId: playerId,
+          profile: snapshot
+        })
+      })
+    } catch (error) {
+      console.error('Could not notify friends about a profile update.', error)
+    }
   }
 
   private async updatePendingRequest(
