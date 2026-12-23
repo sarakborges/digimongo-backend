@@ -222,11 +222,7 @@ export class PlayerFriendsService {
           friend.received_gift_sent_at?.toISOString() ?? null,
         pendingGiftSentAt: friend.sent_gift_sent_at?.toISOString() ?? null,
         profile: {
-          ...toPublicFriendProfile(
-            friend.id,
-            friend.name,
-            friend.friend_state
-          ),
+          ...toPublicFriendProfile(friend.id, friend.name, friend.friend_state),
           availableGifts,
           giftStatus: friend.gift_status
         }
