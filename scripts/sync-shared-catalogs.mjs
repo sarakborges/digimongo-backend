@@ -92,6 +92,10 @@ function sharesSpeciesField(pattern, fieldName) {
 
   return sourceFields.includes(fieldName) && targetFields.includes(fieldName)
 }
+
+function getExpectedFieldCodePercentage(pattern, fieldName) {
+  return sharesSpeciesField(pattern, fieldName) ? 15 : 5
+}
 const wildPool = Array.isArray(spawnPools)
   ? spawnPools.find((pool) => pool.id === 'wild-common')
   : undefined
@@ -201,7 +205,7 @@ const validPatterns =
           (requirement.type !== 'fieldCode' ||
             (fieldNames.has(requirement.resourceId) &&
               requirement.percentage ===
-                (sharesSpeciesField(pattern, requirement.resourceId) ? 15 : 5))) &&
+                getExpectedFieldCodePercentage(pattern, requirement.resourceId))) &&
           (requirement.type !== 'attributeCode' ||
             requirement.percentage ===
               (speciesById.get(pattern.sourceSpeciesId)?.attribute ===
