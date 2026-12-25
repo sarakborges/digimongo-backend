@@ -104,6 +104,15 @@ function hasExpectedFieldWeight(pattern, requirement) {
       getExpectedFieldCodePercentage(pattern, requirement.resourceId)
   )
 }
+
+function hasExpectedAttributeWeight(pattern, requirement) {
+  const sourceAttribute = speciesById.get(pattern.sourceSpeciesId)?.attribute
+  const targetAttribute = speciesById.get(pattern.targetSpeciesId)?.attribute
+  const percentage = sourceAttribute === targetAttribute ? 10 : 5
+
+  return requirement.percentage === percentage
+}
+
 const wildPool = Array.isArray(spawnPools)
   ? spawnPools.find((pool) => pool.id === 'wild-common')
   : undefined
@@ -213,11 +222,7 @@ const validPatterns =
           (requirement.type !== 'fieldCode' ||
             hasExpectedFieldWeight(pattern, requirement)) &&
           (requirement.type !== 'attributeCode' ||
-            requirement.percentage ===
-              (speciesById.get(pattern.sourceSpeciesId)?.attribute ===
-              speciesById.get(pattern.targetSpeciesId)?.attribute
-                ? 10
-                : 5)) &&
+            hasExpectedAttributeWeight(pattern, requirement)) &&
           (requirement.type !== 'speciesCode' ||
             digimonIds.has(requirement.resourceId)) &&
           (requirement.type !== 'attributeCode' ||
@@ -231,8 +236,9 @@ const validPatterns =
               requirement.amountPerUnit === 5000))
       ) &&
       pattern.requirements.filter((item) => item.mandatory).length === 1 &&
-      pattern.requirements.filter((item) => item.type === 'digitalEnergy')
-        .length === 1 &&
+      pattern.requirements.filter(
+        (item) => item.type === 'digitalEnergy'
+      ).length === 1 &&
       pattern.requirements.some(
         (item) =>
           item.type === 'digitalEnergy' &&
