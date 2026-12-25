@@ -85,6 +85,13 @@ const fieldIds = new Set(validFields ? fields.map((field) => field.id) : [])
 const fieldNames = new Set(validFields ? fields.map((field) => field.name) : [])
 const digimonIds = new Set(digimons.map((species) => species.id))
 const speciesById = new Map(digimons.map((species) => [species.id, species]))
+
+function sharesSpeciesField(pattern, fieldName) {
+  const sourceFields = speciesById.get(pattern.sourceSpeciesId)?.fields ?? []
+  const targetFields = speciesById.get(pattern.targetSpeciesId)?.fields ?? []
+
+  return sourceFields.includes(fieldName) && targetFields.includes(fieldName)
+}
 const wildPool = Array.isArray(spawnPools)
   ? spawnPools.find((pool) => pool.id === 'wild-common')
   : undefined
@@ -194,13 +201,7 @@ const validPatterns =
           (requirement.type !== 'fieldCode' ||
             (fieldNames.has(requirement.resourceId) &&
               requirement.percentage ===
-                ((speciesById.get(pattern.sourceSpeciesId)?.fields ?? [])
-                  .includes(requirement.resourceId) &&
-                (speciesById.get(pattern.targetSpeciesId)?.fields ?? []).includes(
-                  requirement.resourceId
-                )
-                  ? 15
-                  : 5))) &&
+                (sharesSpeciesField(pattern, requirement.resourceId) ? 15 : 5))) &&
           (requirement.type !== 'attributeCode' ||
             requirement.percentage ===
               (speciesById.get(pattern.sourceSpeciesId)?.attribute ===
