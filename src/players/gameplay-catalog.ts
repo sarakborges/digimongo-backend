@@ -21,6 +21,7 @@ export type GameplayPatternRequirement = {
 
 export type GameplayPattern = {
   id: string
+  sourceSpeciesId: string
   targetSpeciesId: string
   requirements: GameplayPatternRequirement[]
 }
