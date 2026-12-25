@@ -167,6 +167,9 @@ const validPatterns =
       /^[a-z0-9-]+$/.test(pattern.id) &&
       typeof pattern.sourceSpeciesId === 'string' &&
       digimonIds.has(pattern.sourceSpeciesId) &&
+      speciesById.get(pattern.sourceSpeciesId)?.patternIds?.includes(
+        pattern.id
+      ) &&
       typeof pattern.targetSpeciesId === 'string' &&
       digimonIds.has(pattern.targetSpeciesId) &&
       Array.isArray(pattern.requirements) &&
@@ -189,7 +192,21 @@ const validPatterns =
           Number.isSafeInteger(requirement.amountPerUnit) &&
           requirement.amountPerUnit > 0 &&
           (requirement.type !== 'fieldCode' ||
-            fieldNames.has(requirement.resourceId)) &&
+            (fieldNames.has(requirement.resourceId) &&
+              requirement.percentage ===
+                ((speciesById.get(pattern.sourceSpeciesId)?.fields ?? [])
+                  .includes(requirement.resourceId) &&
+                (speciesById.get(pattern.targetSpeciesId)?.fields ?? []).includes(
+                  requirement.resourceId
+                )
+                  ? 15
+                  : 5))) &&
+          (requirement.type !== 'attributeCode' ||
+            requirement.percentage ===
+              (speciesById.get(pattern.sourceSpeciesId)?.attribute ===
+              speciesById.get(pattern.targetSpeciesId)?.attribute
+                ? 10
+                : 5)) &&
           (requirement.type !== 'speciesCode' ||
             digimonIds.has(requirement.resourceId)) &&
           (requirement.type !== 'attributeCode' ||
