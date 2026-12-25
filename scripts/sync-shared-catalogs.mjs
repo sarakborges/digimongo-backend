@@ -195,9 +195,9 @@ const validPatterns =
       /^[a-z0-9-]+$/.test(pattern.id) &&
       typeof pattern.sourceSpeciesId === 'string' &&
       digimonIds.has(pattern.sourceSpeciesId) &&
-      speciesById.get(pattern.sourceSpeciesId)?.patternIds?.includes(
-        pattern.id
-      ) &&
+      speciesById
+        .get(pattern.sourceSpeciesId)
+        ?.patternIds?.includes(pattern.id) &&
       typeof pattern.targetSpeciesId === 'string' &&
       digimonIds.has(pattern.targetSpeciesId) &&
       Array.isArray(pattern.requirements) &&
@@ -236,9 +236,8 @@ const validPatterns =
               requirement.amountPerUnit === 5000))
       ) &&
       pattern.requirements.filter((item) => item.mandatory).length === 1 &&
-      pattern.requirements.filter(
-        (item) => item.type === 'digitalEnergy'
-      ).length === 1 &&
+      pattern.requirements.filter((item) => item.type === 'digitalEnergy')
+        .length === 1 &&
       pattern.requirements.some(
         (item) =>
           item.type === 'digitalEnergy' &&
