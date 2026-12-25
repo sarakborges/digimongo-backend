@@ -86,15 +86,14 @@ const fieldNames = new Set(validFields ? fields.map((field) => field.name) : [])
 const digimonIds = new Set(digimons.map((species) => species.id))
 const speciesById = new Map(digimons.map((species) => [species.id, species]))
 
-function sharesSpeciesField(pattern, fieldName) {
+function hasSourceSpeciesField(pattern, fieldName) {
   const sourceFields = speciesById.get(pattern.sourceSpeciesId)?.fields ?? []
-  const targetFields = speciesById.get(pattern.targetSpeciesId)?.fields ?? []
 
-  return sourceFields.includes(fieldName) && targetFields.includes(fieldName)
+  return sourceFields.includes(fieldName)
 }
 
 function getExpectedFieldCodePercentage(pattern, fieldName) {
-  return sharesSpeciesField(pattern, fieldName) ? 15 : 5
+  return hasSourceSpeciesField(pattern, fieldName) ? 15 : 5
 }
 
 function hasExpectedFieldWeight(pattern, requirement) {
@@ -186,162 +185,6 @@ const validDigitamas =
   new Set(digitamas.map((digitama) => digitama.id)).size === digitamas.length &&
   new Set(digitamas.map((digitama) => digitama.fieldId)).size === fields.length
 
-const patternDiagnostics = patterns
-  .map((pattern) => {
-    const issues = []
-    const source = speciesById.get(pattern?.sourceSpeciesId)
-    const target = speciesById.get(pattern?.targetSpeciesId)
-    if (
-      !pattern ||
-      typeof pattern.id !== 'string' ||
-      !/^[a-z0-9-]+$/.test(pattern.id)
-    )
-      issues.push('invalid id')
-    if (
-      typeof pattern?.sourceSpeciesId !== 'string' ||
-      !digimonIds.has(pattern.sourceSpeciesId)
-    )
-      issues.push('invalid sourceSpeciesId')
-    if (!source?.patternIds?.includes(pattern?.id))
-      issues.push('source patternIds missing id')
-    if (
-      typeof pattern?.targetSpeciesId !== 'string' ||
-      !digimonIds.has(pattern.targetSpeciesId)
-    )
-      issues.push('invalid targetSpeciesId')
-    if (
-      !Array.isArray(pattern?.requirements) ||
-      pattern.requirements.length === 0
-    )
-      issues.push('missing requirements')
-    const requirements = Array.isArray(pattern?.requirements)
-      ? pattern.requirements
-      : []
-    for (const requirement of requirements) {
-      if (!requirement) {
-        issues.push('null requirement')
-        continue
-      }
-      if (
-        ![
-          'digitalEnergy',
-          'fieldCode',
-          'attributeCode',
-          'speciesCode'
-        ].includes(requirement.type)
-      )
-        issues.push('unknown requirement type')
-      if (
-        typeof requirement.resourceId !== 'string' ||
-        requirement.resourceId.trim().length === 0
-      )
-        issues.push('invalid resourceId')
-      if (
-        !Number.isFinite(requirement.percentage) ||
-        requirement.percentage < 0 ||
-        requirement.percentage > 100 ||
-        (requirement.percentage <= 0 && requirement.mandatory !== true)
-      )
-        issues.push(
-          'invalid percentage: ' +
-            requirement.type +
-            '/' +
-            requirement.resourceId +
-            '/' +
-            requirement.percentage
-        )
-      if (
-        !Number.isSafeInteger(requirement.amountPerUnit) ||
-        requirement.amountPerUnit <= 0
-      )
-        issues.push('invalid amountPerUnit')
-      if (
-        requirement.type === 'fieldCode' &&
-        !hasExpectedFieldWeight(pattern, requirement)
-      )
-        issues.push(
-          'field code weight: ' +
-            requirement.resourceId +
-            '/' +
-            requirement.percentage
-        )
-      if (
-        requirement.type === 'attributeCode' &&
-        !hasExpectedAttributeWeight(pattern, requirement)
-      )
-        issues.push(
-          'attribute code weight: ' +
-            requirement.resourceId +
-            '/' +
-            requirement.percentage +
-            ' expected ' +
-            (source?.attribute === target?.attribute ? 10 : 5)
-        )
-      if (
-        requirement.type === 'speciesCode' &&
-        !digimonIds.has(requirement.resourceId)
-      )
-        issues.push('unknown speciesCode: ' + requirement.resourceId)
-      if (
-        requirement.type === 'attributeCode' &&
-        !['Data', 'Vaccine', 'Virus', 'No Attribute'].includes(
-          requirement.resourceId
-        )
-      )
-        issues.push('unknown attributeCode: ' + requirement.resourceId)
-      if (
-        requirement.type === 'digitalEnergy' &&
-        !(
-          requirement.resourceId === 'digitalEnergy' &&
-          requirement.mandatory === true &&
-          requirement.percentage === 0 &&
-          requirement.amountPerUnit === 5000
-        )
-      )
-        issues.push('invalid digitalEnergy requirement')
-    }
-    if (requirements.filter((item) => item?.mandatory).length !== 1)
-      issues.push(
-        'mandatory count: ' +
-          requirements.filter((item) => item?.mandatory).length
-      )
-    if (
-      requirements.filter((item) => item?.type === 'digitalEnergy').length !== 1
-    )
-      issues.push(
-        'digitalEnergy count: ' +
-          requirements.filter((item) => item?.type === 'digitalEnergy').length
-      )
-    if (
-      !requirements.some(
-        (item) =>
-          item?.type === 'digitalEnergy' &&
-          item.resourceId === 'digitalEnergy' &&
-          item.mandatory === true &&
-          item.percentage === 0 &&
-          item.amountPerUnit === 5000
-      )
-    )
-      issues.push('missing exact mandatory energy')
-    if (
-      new Set(requirements.map((item) => item?.type + ':' + item?.resourceId))
-        .size !== requirements.length
-    )
-      issues.push('duplicate requirement')
-    return { id: pattern?.id, issues }
-  })
-  .filter((item) => item.issues.length)
-console.log(
-  'Invalid pattern diagnostics:',
-  JSON.stringify({
-    count: patternDiagnostics.length,
-    duplicatePatternIds: patterns
-      .map((item) => item.id)
-      .filter((id, index, all) => all.indexOf(id) !== index),
-    patterns: patternDiagnostics.slice(0, 30)
-  })
-)
-
 const validPatterns =
   Array.isArray(patterns) &&
   patterns.every(
@@ -418,16 +261,6 @@ const validSpeciesPatterns = digimons.every(
     Array.isArray(species.patternIds ?? []) &&
     (species.patternIds ?? []).every((patternId) => patternIds.has(patternId))
 )
-
-console.log('Catalog validation:', {
-  validFields,
-  validDigitamas,
-  validSpeciesFields,
-  validPatterns,
-  validSpeciesPatterns,
-  validWildPool,
-  validNestPool
-})
 
 if (
   !attacks ||
