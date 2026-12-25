@@ -20,7 +20,7 @@
     "db:generate:spawns": "node scripts/generate-spawns.mjs",
     "db:import:spawns": "node scripts/import-spawns.mjs",
     "format": "prettier --write .",
-    "format:check": "prettier --write scripts/sync-shared-catalogs.mjs && cat scripts/sync-shared-catalogs.mjs"
+    "format:check": "prettier --check ."
   },
   "dependencies": {
     "@nestjs/common": "12.6.3",
