@@ -16,10 +16,12 @@ export type GameplayPatternRequirement = {
   resourceId: string
   percentage: number
   amountPerUnit: number
+  mandatory?: boolean
 }
 
 export type GameplayPattern = {
   id: string
+  sourceSpeciesId: string
   targetSpeciesId: string
   requirements: GameplayPatternRequirement[]
 }

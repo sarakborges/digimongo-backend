@@ -1,7 +1,7 @@
-import { mkdir, writeFile } from 'node:fs/promises'
+import { mkdir, readFile, writeFile } from 'node:fs/promises'
 import { resolve } from 'node:path'
 
-const DEFAULT_CATALOG_REF = '9195a33ab1a0e84ae050b25f89f93aabd95031b1'
+const DEFAULT_CATALOG_REF = 'f2fb185fdedb48ca9c3880cd7e6126fda6186d57'
 const RAW_CONTENT_BASE_URL = 'https://raw.githubusercontent.com/'
 const catalogRef = process.env.DIGIMONGO_CATALOGS_REF ?? DEFAULT_CATALOG_REF
 const catalogRoot = [
@@ -64,6 +64,10 @@ const [attacks, items, itemCategories, fields, digitamas, patterns, digimons] =
     )
   ])
 
+const spawnPools = JSON.parse(
+  await readFile(resolve('src/catalogs/spawns/pools.json'), 'utf8')
+)
+
 const validFields =
   Array.isArray(fields) &&
   fields.length === 9 &&
@@ -79,22 +83,108 @@ const validFields =
 
 const fieldIds = new Set(validFields ? fields.map((field) => field.id) : [])
 const fieldNames = new Set(validFields ? fields.map((field) => field.name) : [])
+const digimonIds = new Set(digimons.map((species) => species.id))
+const speciesById = new Map(digimons.map((species) => [species.id, species]))
+
+function hasSourceSpeciesField(pattern, fieldName) {
+  const sourceFields = speciesById.get(pattern.sourceSpeciesId)?.fields ?? []
+
+  return sourceFields.includes(fieldName)
+}
+
+function getExpectedFieldCodePercentage(pattern, fieldName) {
+  return hasSourceSpeciesField(pattern, fieldName) ? 15 : 5
+}
+
+function hasExpectedFieldWeight(pattern, requirement) {
+  return (
+    fieldNames.has(requirement.resourceId) &&
+    requirement.percentage ===
+      getExpectedFieldCodePercentage(pattern, requirement.resourceId)
+  )
+}
+
+function hasExpectedAttributeWeight(pattern, requirement) {
+  const sourceAttribute = speciesById.get(pattern.sourceSpeciesId)?.attribute
+  const targetAttribute = speciesById.get(pattern.targetSpeciesId)?.attribute
+  const percentage = sourceAttribute === targetAttribute ? 10 : 5
+
+  return requirement.percentage === percentage
+}
+
+const wildPool = Array.isArray(spawnPools)
+  ? spawnPools.find((pool) => pool.id === 'wild-common')
+  : undefined
+const nestPool = Array.isArray(spawnPools)
+  ? spawnPools.find((pool) => pool.id === 'nest-common')
+  : undefined
+
+const validWildPool =
+  wildPool &&
+  wildPool.kind === 'wild' &&
+  Array.isArray(wildPool.entries) &&
+  wildPool.entries.length === digimonIds.size &&
+  wildPool.entries.every(
+    (entry) =>
+      entry &&
+      digimonIds.has(entry.speciesId) &&
+      Number.isSafeInteger(entry.weight) &&
+      entry.weight > 0
+  ) &&
+  new Set(wildPool.entries.map((entry) => entry.speciesId)).size ===
+    wildPool.entries.length
+
+const validNestPool =
+  validWildPool &&
+  nestPool &&
+  nestPool.kind === 'nest' &&
+  nestPool.version === 4 &&
+  Array.isArray(nestPool.entries) &&
+  nestPool.entries.length === wildPool.entries.length &&
+  nestPool.entries.every(
+    (entry, index) =>
+      entry.speciesId === wildPool.entries[index].speciesId &&
+      entry.weight === wildPool.entries[index].weight
+  )
+
+const validSpeciesFields = digimons.every(
+  (species) =>
+    Array.isArray(species.fields) &&
+    species.fields.every((field) => fieldNames.has(field))
+)
 
 const validDigitamas =
   validFields &&
+  validWildPool &&
   Array.isArray(digitamas) &&
   digitamas.length === fields.length &&
-  digitamas.every(
-    (digitama) =>
+  digitamas.every((digitama) => {
+    const field = digitama
+      ? fields.find((item) => item.id === digitama.fieldId)
+      : undefined
+    const expectedEntries = field
+      ? wildPool.entries.filter((entry) =>
+          (speciesById.get(entry.speciesId)?.fields ?? []).includes(field.name)
+        )
+      : []
+
+    return (
       digitama &&
       typeof digitama.id === 'string' &&
       typeof digitama.name === 'string' &&
-      fieldIds.has(digitama.fieldId)
-  ) &&
+      fieldIds.has(digitama.fieldId) &&
+      Array.isArray(digitama.hatchingChance) &&
+      digitama.hatchingChance.length === expectedEntries.length &&
+      digitama.hatchingChance.every(
+        (entry, index) =>
+          entry.speciesId === expectedEntries[index].speciesId &&
+          entry.weight === expectedEntries[index].weight
+      )
+    )
+  }) &&
   new Set(digitamas.map((digitama) => digitama.id)).size === digitamas.length &&
   new Set(digitamas.map((digitama) => digitama.fieldId)).size === fields.length
 
-const digimonIds = new Set(digimons.map((species) => species.id))
 const validPatterns =
   Array.isArray(patterns) &&
   patterns.every(
@@ -102,7 +192,13 @@ const validPatterns =
       pattern &&
       typeof pattern.id === 'string' &&
       /^[a-z0-9-]+$/.test(pattern.id) &&
+      typeof pattern.sourceSpeciesId === 'string' &&
+      digimonIds.has(pattern.sourceSpeciesId) &&
+      speciesById
+        .get(pattern.sourceSpeciesId)
+        ?.patternIds?.includes(pattern.id) &&
       typeof pattern.targetSpeciesId === 'string' &&
+      digimonIds.has(pattern.targetSpeciesId) &&
       Array.isArray(pattern.requirements) &&
       pattern.requirements.length > 0 &&
       pattern.requirements.every(
@@ -117,12 +213,15 @@ const validPatterns =
           typeof requirement.resourceId === 'string' &&
           requirement.resourceId.trim().length > 0 &&
           Number.isFinite(requirement.percentage) &&
-          requirement.percentage > 0 &&
+          requirement.percentage >= 0 &&
           requirement.percentage <= 100 &&
+          (requirement.percentage > 0 || requirement.mandatory === true) &&
           Number.isSafeInteger(requirement.amountPerUnit) &&
           requirement.amountPerUnit > 0 &&
           (requirement.type !== 'fieldCode' ||
-            fieldNames.has(requirement.resourceId)) &&
+            hasExpectedFieldWeight(pattern, requirement)) &&
+          (requirement.type !== 'attributeCode' ||
+            hasExpectedAttributeWeight(pattern, requirement)) &&
           (requirement.type !== 'speciesCode' ||
             digimonIds.has(requirement.resourceId)) &&
           (requirement.type !== 'attributeCode' ||
@@ -130,7 +229,21 @@ const validPatterns =
               requirement.resourceId
             )) &&
           (requirement.type !== 'digitalEnergy' ||
-            requirement.resourceId === 'digitalEnergy')
+            (requirement.resourceId === 'digitalEnergy' &&
+              requirement.mandatory === true &&
+              requirement.percentage === 0 &&
+              requirement.amountPerUnit === 5000))
+      ) &&
+      pattern.requirements.filter((item) => item.mandatory).length === 1 &&
+      pattern.requirements.filter((item) => item.type === 'digitalEnergy')
+        .length === 1 &&
+      pattern.requirements.some(
+        (item) =>
+          item.type === 'digitalEnergy' &&
+          item.resourceId === 'digitalEnergy' &&
+          item.mandatory === true &&
+          item.percentage === 0 &&
+          item.amountPerUnit === 5000
       ) &&
       new Set(
         pattern.requirements.map(
@@ -143,20 +256,10 @@ const validPatterns =
 const patternIds = new Set(
   validPatterns ? patterns.map((pattern) => pattern.id) : []
 )
-const validPatternTargets =
-  validPatterns &&
-  patterns.every((pattern) => digimonIds.has(pattern.targetSpeciesId))
 const validSpeciesPatterns = digimons.every(
   (species) =>
     Array.isArray(species.patternIds ?? []) &&
     (species.patternIds ?? []).every((patternId) => patternIds.has(patternId))
-)
-
-const validSpeciesFields = digimons.every(
-  (species) =>
-    Array.isArray(species.fields) &&
-    species.fields.length > 0 &&
-    species.fields.every((field) => fieldNames.has(field))
 )
 
 if (
@@ -169,8 +272,9 @@ if (
   !validDigitamas ||
   !validSpeciesFields ||
   !validPatterns ||
-  !validPatternTargets ||
-  !validSpeciesPatterns
+  !validSpeciesPatterns ||
+  !validWildPool ||
+  !validNestPool
 ) {
   throw new Error('The shared game catalogs contain invalid data.')
 }

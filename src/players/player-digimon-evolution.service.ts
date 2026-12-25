@@ -113,6 +113,37 @@ export class PlayerDigimonEvolutionService {
         )
       }
 
+      const mandatoryRequirements = pattern.requirements.filter(
+        (requirement) => requirement.mandatory
+      )
+      const mandatoryRequirement = mandatoryRequirements[0]
+      if (
+        mandatoryRequirements.length !== 1 ||
+        !mandatoryRequirement ||
+        mandatoryRequirement.type !== 'digitalEnergy' ||
+        mandatoryRequirement.resourceId !== 'digitalEnergy' ||
+        mandatoryRequirement.amountPerUnit !== 5000 ||
+        mandatoryRequirement.percentage !== 0
+      ) {
+        throw new ConflictException(
+          'O Pattern não possui o custo obrigatório de evolução válido.'
+        )
+      }
+
+      const mandatorySelection = composition.filter(
+        (selected) =>
+          selected.type === mandatoryRequirement.type &&
+          selected.resourceId === mandatoryRequirement.resourceId
+      )
+      if (
+        mandatorySelection.length !== 1 ||
+        mandatorySelection[0].quantity !== 1
+      ) {
+        throw new BadRequestException(
+          'A composição precisa incluir os 5.000 de Digital Energy obrigatórios.'
+        )
+      }
+
       const profile = asRecord(currentState.profile)
       const speciesCodes = { ...asRecord(profile.speciesCodes) }
       const fieldCodes = { ...asRecord(profile.fieldCodes) }
