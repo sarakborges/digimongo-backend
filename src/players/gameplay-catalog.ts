@@ -16,6 +16,7 @@ export type GameplayPatternRequirement = {
   resourceId: string
   percentage: number
   amountPerUnit: number
+  mandatory?: boolean
 }
 
 export type GameplayPattern = {
