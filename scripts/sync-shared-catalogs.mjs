@@ -263,6 +263,16 @@ const validSpeciesPatterns = digimons.every(
     (species.patternIds ?? []).every((patternId) => patternIds.has(patternId))
 )
 
+console.log('Catalog validation:', {
+  validFields,
+  validDigitamas,
+  validSpeciesFields,
+  validPatterns,
+  validSpeciesPatterns,
+  validWildPool,
+  validNestPool
+})
+
 if (
   !attacks ||
   typeof attacks !== 'object' ||
