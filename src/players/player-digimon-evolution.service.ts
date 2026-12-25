@@ -116,12 +116,14 @@ export class PlayerDigimonEvolutionService {
       const mandatoryRequirements = pattern.requirements.filter(
         (requirement) => requirement.mandatory
       )
+      const mandatoryRequirement = mandatoryRequirements[0]
       if (
         mandatoryRequirements.length !== 1 ||
-        mandatoryRequirements[0].type !== 'digitalEnergy' ||
-        mandatoryRequirements[0].resourceId !== 'digitalEnergy' ||
-        mandatoryRequirements[0].amountPerUnit !== 5000 ||
-        mandatoryRequirements[0].percentage !== 0
+        !mandatoryRequirement ||
+        mandatoryRequirement.type !== 'digitalEnergy' ||
+        mandatoryRequirement.resourceId !== 'digitalEnergy' ||
+        mandatoryRequirement.amountPerUnit !== 5000 ||
+        mandatoryRequirement.percentage !== 0
       ) {
         throw new ConflictException(
           'O Pattern não possui o custo obrigatório de evolução válido.'
@@ -130,8 +132,8 @@ export class PlayerDigimonEvolutionService {
 
       const mandatorySelection = composition.filter(
         (selected) =>
-          selected.type === mandatoryRequirements[0].type &&
-          selected.resourceId === mandatoryRequirements[0].resourceId
+          selected.type === mandatoryRequirement.type &&
+          selected.resourceId === mandatoryRequirement.resourceId
       )
       if (
         mandatorySelection.length !== 1 ||
