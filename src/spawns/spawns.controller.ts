@@ -31,10 +31,7 @@ export class SpawnsController {
   @ApiOperation({
     summary: 'Descarta um encontro do jogador até o fim do spawn'
   })
-  async dismiss(
-    @Req() request: PlayerRequest,
-    @Body() body: DismissSpawnDto
-  ) {
+  async dismiss(@Req() request: PlayerRequest, @Body() body: DismissSpawnDto) {
     const result = await this.spawns.dismiss(request.userId, body.spawnId)
     await this.playerRealtimeState.publish(request.userId)
     return result
