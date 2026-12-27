@@ -491,10 +491,7 @@ export class PlayerFriendsService {
       this.notify(userId, { type: 'friends.state.updated', friends })
       if (payload) this.notify(userId, payload)
     } catch (error) {
-      console.error(
-        'Could not publish a friends state update.',
-        error
-      )
+      console.error('Could not publish a friends state update.', error)
     }
   }
 
