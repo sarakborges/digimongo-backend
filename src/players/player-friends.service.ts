@@ -473,7 +473,10 @@ export class PlayerFriendsService {
       )
       await this.notifyByUserId(result.rows[0]?.auth_user_id ?? null, payload)
     } catch (error) {
-      console.error('Could not notify player about a friends state update.', error)
+      console.error(
+        'Could not notify player about a friends state update.',
+        error
+      )
     }
   }
 
@@ -488,7 +491,10 @@ export class PlayerFriendsService {
       this.notify(userId, { type: 'friends.state.updated', friends })
       if (payload) this.notify(userId, payload)
     } catch (error) {
-      console.error('Could not publish a friends state update.', error)
+      console.error(
+        'Could not publish a friends state update.',
+        error
+      )
     }
   }
 
