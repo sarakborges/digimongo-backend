@@ -4,7 +4,7 @@ import {
   UnauthorizedException
 } from '@nestjs/common'
 import { DatabaseService } from '../database/database.service.js'
-import { PlayerStateDto } from './dto/player-state.dto.js'
+import { PlayerProfileDto } from './dto/player-profile.dto.js'
 
 type PlayerStateRow = { state: Record<string, unknown> }
 type PlayerIdRow = { id: string }
@@ -47,7 +47,7 @@ export class PlayersService {
     return { state: result.rows[0]?.state ?? {} }
   }
 
-  async updateState(userId: string, patch: PlayerStateDto) {
+  async updateProfile(userId: string, patch: PlayerProfileDto) {
     const playerId = await this.ensurePlayer(userId)
     const profilePatch = patch.profile ?? {}
     let result

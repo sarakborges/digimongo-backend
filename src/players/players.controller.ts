@@ -28,7 +28,7 @@ import {
   EvolveDigimonDto,
   RenameDigimonDto
 } from './dto/player-actions.dto.js'
-import { PlayerStateDto } from './dto/player-state.dto.js'
+import { PlayerProfileDto } from './dto/player-profile.dto.js'
 import { GameplayActionsService } from './gameplay-actions.service.js'
 import { PlayerFriendsService } from './player-friends.service.js'
 import { PlayerFriendGiftsService } from './player-friend-gifts.service.js'
@@ -116,29 +116,15 @@ export class PlayersController {
     }
   }
 
-  @Get('state')
-  @Header('Cache-Control', 'no-store')
-  @ApiOperation({
-    summary: 'Carrega o estado do jogador e os dados sociais da sessão'
-  })
-  async getState(@Req() request: PlayerRequest) {
-    const [state, friends] = await Promise.all([
-      this.players.getState(request.userId),
-      this.friends.getFriends(request.userId)
-    ])
-
-    return { ...state, friends }
-  }
-
-  @Patch('state')
+  @Patch('profile')
   @ApiOperation({
     summary: 'Atualiza apenas as preferências editáveis do jogador'
   })
-  async updateState(
+  async updateProfile(
     @Req() request: PlayerRequest,
-    @Body() patch: PlayerStateDto
+    @Body() patch: PlayerProfileDto
   ) {
-    const result = await this.players.updateState(request.userId, patch)
+    const result = await this.players.updateProfile(request.userId, patch)
 
     if (patch.profile?.name !== undefined) {
       await this.friends.notifyFriendsProfileUpdated(request.userId)

@@ -41,7 +41,7 @@ export class PlayerProfilePreferencesDto {
   digimonCollectionSort?: DigimonCollectionSortDto
 }
 
-export class PlayerStateDto {
+export class PlayerProfileDto {
   @ValidateIf((_object, value) => value !== undefined)
   @IsObject()
   @ValidateNested()
