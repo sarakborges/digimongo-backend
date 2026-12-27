@@ -272,9 +272,6 @@ export class WorldRealtimeGateway {
       let friends
 
       switch (payload.action) {
-        case 'list':
-          friends = await this.friends.getFriends(userId)
-          break
         case 'send':
           if (typeof payload.friendCode !== 'string') {
             throw new BadRequestException('Friend Code inválido.')

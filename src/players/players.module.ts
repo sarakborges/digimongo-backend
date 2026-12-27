@@ -11,7 +11,6 @@ import { PlayerDigimonActionsService } from './player-digimon-actions.service.js
 import { PlayerDigimonEvolutionService } from './player-digimon-evolution.service.js'
 import { GameplayActionsService } from './gameplay-actions.service.js'
 import { PlayerGameplayRepository } from './player-gameplay.repository.js'
-import { PlayerItemsService } from './player-items.service.js'
 import { PlayersController } from './players.controller.js'
 
 @Module({
@@ -30,7 +29,6 @@ import { PlayersController } from './players.controller.js'
     PlayerDigimonActionsService,
     PlayerDigimonEvolutionService,
     PlayerGameplayRepository,
-    PlayerItemsService,
     PlayerTokenGuard
   ],
   exports: [PlayerCoreModule]

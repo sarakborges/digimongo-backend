@@ -8,7 +8,7 @@ import type { PoolClient } from 'pg'
 
 import { DatabaseService } from '../database/database.service.js'
 import { PlayersService } from './players.service.js'
-import { WorldRealtimeRegistry } from '../realtime/world-realtime-registry.service.js'
+import { PlayerFriendsService } from './player-friends.service.js'
 import { createPlayerDigitama } from './create-player-digitama.helper.js'
 
 const MAX_PLAYER_DIGITAMAS = 9
@@ -43,7 +43,7 @@ export class PlayerFriendGiftsService {
   constructor(
     private readonly database: DatabaseService,
     private readonly players: PlayersService,
-    private readonly realtime: WorldRealtimeRegistry
+    private readonly friends: PlayerFriendsService
   ) {}
 
   async getFriendProfile(userId: string, friendId: string) {
@@ -151,7 +151,10 @@ export class PlayerFriendGiftsService {
       return { availableGifts: remaining, sentAt }
     })
 
-    await this.notifyGiftPartner(recipientId)
+    await Promise.all([
+      this.friends.notifyFriendsStateByPlayerId(senderId),
+      this.friends.notifyFriendsStateByPlayerId(recipientId)
+    ])
     return result
   }
 
@@ -223,22 +226,11 @@ export class PlayerFriendGiftsService {
       }
     })
 
-    await this.notifyGiftPartner(senderId)
+    await Promise.all([
+      this.friends.notifyFriendsStateByPlayerId(senderId),
+      this.friends.notifyFriendsStateByPlayerId(recipientId)
+    ])
     return result
-  }
-
-  private async notifyGiftPartner(playerId: string) {
-    try {
-      const result = await this.database.query<{
-        auth_user_id: string | null
-      }>('SELECT auth_user_id FROM players WHERE id = $1', [playerId])
-      const userId = result.rows[0]?.auth_user_id
-      if (userId) {
-        this.realtime.sendToUser(userId, { type: 'friends.gift.updated' })
-      }
-    } catch (error) {
-      console.error('Could not notify friend about a gift update.', error)
-    }
   }
 
   private assertDifferentPlayers(firstId: string, secondId: string) {
