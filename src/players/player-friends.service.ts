@@ -279,12 +279,12 @@ export class PlayerFriendsService {
       throw error
     }
 
-    this.notify(recipient.auth_user_id, {
+    await this.notifyByUserId(recipient.auth_user_id, {
       type: 'friends.request.created',
       requesterName: await this.getPlayerName(requesterId)
     })
 
-    return this.getFriends(userId)
+    return this.getFriendsAndNotifyUser(userId)
   }
 
   async acceptRequest(userId: string, requestId: string) {
@@ -300,7 +300,7 @@ export class PlayerFriendsService {
       type: 'friends.request.accepted'
     })
 
-    return this.getFriends(userId)
+    return this.getFriendsAndNotifyUser(userId)
   }
 
   async removeFriend(userId: string, friendshipId: string) {
@@ -336,7 +336,7 @@ export class PlayerFriendsService {
     })
 
     await this.notifyByPlayerId(removed, { type: 'friends.removed' })
-    return this.getFriends(userId)
+    return this.getFriendsAndNotifyUser(userId)
   }
 
   async rejectRequest(userId: string, requestId: string) {
@@ -352,7 +352,7 @@ export class PlayerFriendsService {
       type: 'friends.request.rejected'
     })
 
-    return this.getFriends(userId)
+    return this.getFriendsAndNotifyUser(userId)
   }
 
   async cancelRequest(userId: string, requestId: string) {
@@ -368,7 +368,11 @@ export class PlayerFriendsService {
       type: 'friends.request.cancelled'
     })
 
-    return this.getFriends(userId)
+    return this.getFriendsAndNotifyUser(userId)
+  }
+
+  async notifyFriendsStateByPlayerId(playerId: string): Promise<void> {
+    await this.notifyByPlayerId(playerId)
   }
 
   async notifyFriendsProfileUpdated(userId: string): Promise<void> {
@@ -452,15 +456,40 @@ export class PlayerFriendsService {
     return result.rows[0]?.name ?? 'Unknown Player'
   }
 
+  private async getFriendsAndNotifyUser(userId: string) {
+    const friends = await this.getFriends(userId)
+    this.notify(userId, { type: 'friends.state.updated', friends })
+    return friends
+  }
+
   private async notifyByPlayerId(
     playerId: string,
-    payload: Record<string, unknown>
+    payload?: Record<string, unknown>
   ) {
-    const result = await this.database.query<{ auth_user_id: string | null }>(
-      'SELECT auth_user_id FROM players WHERE id = $1',
-      [playerId]
-    )
-    this.notify(result.rows[0]?.auth_user_id ?? null, payload)
+    try {
+      const result = await this.database.query<{ auth_user_id: string | null }>(
+        'SELECT auth_user_id FROM players WHERE id = $1',
+        [playerId]
+      )
+      await this.notifyByUserId(result.rows[0]?.auth_user_id ?? null, payload)
+    } catch (error) {
+      console.error('Could not notify player about a friends state update.', error)
+    }
+  }
+
+  private async notifyByUserId(
+    userId: string | null,
+    payload?: Record<string, unknown>
+  ) {
+    if (!userId) return
+
+    try {
+      const friends = await this.getFriends(userId)
+      this.notify(userId, { type: 'friends.state.updated', friends })
+      if (payload) this.notify(userId, payload)
+    } catch (error) {
+      console.error('Could not publish a friends state update.', error)
+    }
   }
 
   private notify(userId: string | null, payload: Record<string, unknown>) {

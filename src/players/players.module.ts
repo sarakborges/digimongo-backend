@@ -13,6 +13,8 @@ import { GameplayActionsService } from './gameplay-actions.service.js'
 import { PlayerGameplayRepository } from './player-gameplay.repository.js'
 import { PlayerItemsService } from './player-items.service.js'
 import { PlayersController } from './players.controller.js'
+import { PlayerRealtimeStateService } from './player-realtime-state.service.js'
+import { WorldRealtimeRegistryModule } from '../realtime/world-realtime-registry.module.js'
 
 @Module({
   imports: [
@@ -20,7 +22,8 @@ import { PlayersController } from './players.controller.js'
     AuthModule,
     PlayerCoreModule,
     PlayerFriendsModule,
-    SpawnsModule
+    SpawnsModule,
+    WorldRealtimeRegistryModule
   ],
   controllers: [PlayersController],
   providers: [
@@ -31,6 +34,7 @@ import { PlayersController } from './players.controller.js'
     PlayerDigimonEvolutionService,
     PlayerGameplayRepository,
     PlayerItemsService,
+    PlayerRealtimeStateService,
     PlayerTokenGuard
   ],
   exports: [PlayerCoreModule]

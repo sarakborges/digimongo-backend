@@ -33,6 +33,7 @@ import { GameplayActionsService } from './gameplay-actions.service.js'
 import { PlayerFriendsService } from './player-friends.service.js'
 import { PlayerFriendGiftsService } from './player-friend-gifts.service.js'
 import { PlayerItemsService } from './player-items.service.js'
+import { PlayerRealtimeStateService } from './player-realtime-state.service.js'
 import { PlayerTokenGuard } from './player-token.guard.js'
 import { PlayersService } from './players.service.js'
 
@@ -52,7 +53,8 @@ export class PlayersController {
     private readonly friendGifts: PlayerFriendGiftsService,
     private readonly items: PlayerItemsService,
     private readonly accessPoints: AccessPointsService,
-    private readonly spawns: SpawnsService
+    private readonly spawns: SpawnsService,
+    private readonly playerRealtimeState: PlayerRealtimeStateService
   ) {}
 
   @Post('bootstrap')
@@ -142,6 +144,7 @@ export class PlayersController {
       await this.friends.notifyFriendsProfileUpdated(request.userId)
     }
 
+    await this.playerRealtimeState.publish(request.userId)
     return result
   }
 
@@ -169,11 +172,13 @@ export class PlayersController {
 
   @Post('friends/:friendId/gifts')
   @ApiOperation({ summary: 'Envia um gift pendente para um amigo' })
-  sendFriendGift(
+  async sendFriendGift(
     @Req() request: PlayerRequest,
     @Param('friendId', new ParseUUIDPipe()) friendId: string
   ) {
-    return this.friendGifts.sendGift(request.userId, friendId)
+    const result = await this.friendGifts.sendGift(request.userId, friendId)
+    await this.playerRealtimeState.publish(request.userId)
+    return result
   }
 
   @Post('friends/:friendId/gifts/open')
@@ -184,6 +189,7 @@ export class PlayersController {
   ) {
     const result = await this.friendGifts.openGift(request.userId, friendId)
     await this.friends.notifyFriendsProfileUpdated(request.userId)
+    await this.playerRealtimeState.publish(request.userId)
     return result
   }
 
@@ -234,6 +240,7 @@ export class PlayersController {
       body.noErrors
     )
     await this.friends.notifyFriendsProfileUpdated(request.userId)
+    await this.playerRealtimeState.publish(request.userId)
     return result
   }
 
@@ -251,22 +258,25 @@ export class PlayersController {
       idempotencyKey
     )
     await this.friends.notifyFriendsProfileUpdated(request.userId)
+    await this.playerRealtimeState.publish(request.userId)
     return result
   }
 
   @Post('digimons/decompose')
   @ApiOperation({ summary: 'Decompõe um Digimon e concede seu Species Code' })
   @ApiHeader({ name: 'Idempotency-Key', required: true })
-  decomposeDigimon(
+  async decomposeDigimon(
     @Req() request: PlayerRequest,
     @Body() body: DigimonActionDto,
     @Headers('idempotency-key') idempotencyKey: string
   ) {
-    return this.gameplay.decomposeDigimon(
+    const result = await this.gameplay.decomposeDigimon(
       request.userId,
       body.digimonId,
       idempotencyKey
     )
+    await this.playerRealtimeState.publish(request.userId)
+    return result
   }
 
   @Post('digimons/power-up')
@@ -274,16 +284,18 @@ export class PlayersController {
     summary: 'Aplica Power Up com custos calculados no servidor'
   })
   @ApiHeader({ name: 'Idempotency-Key', required: true })
-  powerUpDigimon(
+  async powerUpDigimon(
     @Req() request: PlayerRequest,
     @Body() body: DigimonActionDto,
     @Headers('idempotency-key') idempotencyKey: string
   ) {
-    return this.gameplay.powerUpDigimon(
+    const result = await this.gameplay.powerUpDigimon(
       request.userId,
       body.digimonId,
       idempotencyKey
     )
+    await this.playerRealtimeState.publish(request.userId)
+    return result
   }
 
   @Post('digimons/evolve')
@@ -292,27 +304,31 @@ export class PlayersController {
       'Evolui um Digimon consumindo uma composição de recursos validada no servidor'
   })
   @ApiHeader({ name: 'Idempotency-Key', required: true })
-  evolveDigimon(
+  async evolveDigimon(
     @Req() request: PlayerRequest,
     @Body() body: EvolveDigimonDto,
     @Headers('idempotency-key') idempotencyKey: string
   ) {
-    return this.gameplay.evolveDigimon(
+    const result = await this.gameplay.evolveDigimon(
       request.userId,
       body.digimonId,
       body.patternId,
       body.composition,
       idempotencyKey
     )
+    await this.playerRealtimeState.publish(request.userId)
+    return result
   }
 
   @Post('digimons/nickname')
   @ApiOperation({ summary: 'Atualiza somente o apelido de um Digimon' })
-  renameDigimon(@Req() request: PlayerRequest, @Body() body: RenameDigimonDto) {
-    return this.gameplay.renameDigimon(
+  async renameDigimon(@Req() request: PlayerRequest, @Body() body: RenameDigimonDto) {
+    const result = await this.gameplay.renameDigimon(
       request.userId,
       body.digimonId,
       body.nickname
     )
+    await this.playerRealtimeState.publish(request.userId)
+    return result
   }
 }
