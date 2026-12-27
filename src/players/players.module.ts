@@ -11,10 +11,7 @@ import { PlayerDigimonActionsService } from './player-digimon-actions.service.js
 import { PlayerDigimonEvolutionService } from './player-digimon-evolution.service.js'
 import { GameplayActionsService } from './gameplay-actions.service.js'
 import { PlayerGameplayRepository } from './player-gameplay.repository.js'
-import { PlayerItemsService } from './player-items.service.js'
 import { PlayersController } from './players.controller.js'
-import { PlayerRealtimeStateService } from './player-realtime-state.service.js'
-import { WorldRealtimeRegistryModule } from '../realtime/world-realtime-registry.module.js'
 
 @Module({
   imports: [
@@ -22,8 +19,7 @@ import { WorldRealtimeRegistryModule } from '../realtime/world-realtime-registry
     AuthModule,
     PlayerCoreModule,
     PlayerFriendsModule,
-    SpawnsModule,
-    WorldRealtimeRegistryModule
+    SpawnsModule
   ],
   controllers: [PlayersController],
   providers: [
@@ -33,8 +29,6 @@ import { WorldRealtimeRegistryModule } from '../realtime/world-realtime-registry
     PlayerDigimonActionsService,
     PlayerDigimonEvolutionService,
     PlayerGameplayRepository,
-    PlayerItemsService,
-    PlayerRealtimeStateService,
     PlayerTokenGuard
   ],
   exports: [PlayerCoreModule]

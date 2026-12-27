@@ -9,6 +9,7 @@ import {
   UseGuards
 } from '@nestjs/common'
 import { ApiBearerAuth, ApiOperation, ApiQuery, ApiTags } from '@nestjs/swagger'
+import { PlayerRealtimeStateService } from '../players/player-realtime-state.service.js'
 import { PlayerTokenGuard } from '../players/player-token.guard.js'
 import { DismissSpawnDto } from './dto/dismiss-spawn.dto.js'
 import { SpawnsService } from './spawns.service.js'
@@ -20,15 +21,23 @@ type PlayerRequest = { userId: string }
 @UseGuards(PlayerTokenGuard)
 @ApiBearerAuth()
 export class SpawnsController {
-  constructor(private readonly spawns: SpawnsService) {}
+  constructor(
+    private readonly spawns: SpawnsService,
+    private readonly playerRealtimeState: PlayerRealtimeStateService
+  ) {}
 
   @Post('dismiss')
   @Header('Cache-Control', 'no-store')
   @ApiOperation({
     summary: 'Descarta um encontro do jogador até o fim do spawn'
   })
-  dismiss(@Req() request: PlayerRequest, @Body() body: DismissSpawnDto) {
-    return this.spawns.dismiss(request.userId, body.spawnId)
+  async dismiss(
+    @Req() request: PlayerRequest,
+    @Body() body: DismissSpawnDto
+  ) {
+    const result = await this.spawns.dismiss(request.userId, body.spawnId)
+    await this.playerRealtimeState.publish(request.userId)
+    return result
   }
 
   @Get('nearby')
