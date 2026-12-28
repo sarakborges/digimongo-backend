@@ -12,7 +12,7 @@ export type GameplayAttack = {
 }
 
 export type GameplayPatternRequirement = {
-  type: 'digitalEnergy' | 'fieldCode' | 'attributeCode' | 'speciesCode'
+  type: 'digitalEnergy' | 'fieldCode' | 'attributeCode' | 'speciesCode' | 'item'
   resourceId: string
   percentage: number
   amountPerUnit: number
