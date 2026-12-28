@@ -3,7 +3,7 @@ import { resolve } from 'node:path'
 
 import ts from 'typescript'
 
-const DEFAULT_CATALOG_REF = '16b731771300a39660cfec8c9f956441d990e2ea'
+const DEFAULT_CATALOG_REF = '74d3adfe3a8548abcb4f9b128511c86900f1d5ba'
 const RAW_CONTENT_BASE_URL = 'https://raw.githubusercontent.com/'
 const catalogRef = process.env.DIGIMONGO_CATALOGS_REF ?? DEFAULT_CATALOG_REF
 const catalogRoot = [
