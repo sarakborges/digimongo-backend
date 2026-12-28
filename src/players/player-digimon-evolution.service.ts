@@ -190,7 +190,9 @@ export class PlayerDigimonEvolutionService {
       const fieldCodes = { ...asRecord(profile.fieldCodes) }
       const attributeCodes = { ...asRecord(profile.attributeCodes) }
       let digitalEnergy = Number(profile.digitalEnergy) || 0
-      const itemIds = itemRequirements.map((requirement) => requirement.resourceId)
+      const itemIds = itemRequirements.map(
+        (requirement) => requirement.resourceId
+      )
       const itemInventory = itemIds.length
         ? await client.query<InventoryRow>(
             'SELECT item_id, quantity FROM player_inventory WHERE player_id = $1 AND item_id = ANY($2::text[]) FOR UPDATE',

@@ -256,7 +256,8 @@ const validPatterns =
             requirement.mandatory !== true)
       ) &&
       pattern.requirements.filter((item) => item.mandatory).length ===
-        1 + pattern.requirements.filter((item) => item.type === 'item').length &&
+        1 +
+          pattern.requirements.filter((item) => item.type === 'item').length &&
       pattern.requirements.filter((item) => item.type === 'digitalEnergy')
         .length === 1 &&
       pattern.requirements.some(
