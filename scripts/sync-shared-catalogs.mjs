@@ -1,7 +1,7 @@
 import { mkdir, readFile, writeFile } from 'node:fs/promises'
 import { resolve } from 'node:path'
 
-const DEFAULT_CATALOG_REF = '0658e64d7127624e02e7da559ac3b75af96030d9'
+const DEFAULT_CATALOG_REF = '71a4b1cc11c2eb1812035e2f082bab5f628617a9'
 const RAW_CONTENT_BASE_URL = 'https://raw.githubusercontent.com/'
 const catalogRef = process.env.DIGIMONGO_CATALOGS_REF ?? DEFAULT_CATALOG_REF
 const catalogRoot = [
