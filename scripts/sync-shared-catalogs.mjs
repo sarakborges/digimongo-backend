@@ -1,7 +1,9 @@
 import { mkdir, readFile, writeFile } from 'node:fs/promises'
 import { resolve } from 'node:path'
 
-const DEFAULT_CATALOG_REF = '6204dad5052c5b1de398a7279f4e339822b39dec'
+import ts from 'typescript'
+
+const DEFAULT_CATALOG_REF = '16b731771300a39660cfec8c9f956441d990e2ea'
 const RAW_CONTENT_BASE_URL = 'https://raw.githubusercontent.com/'
 const catalogRef = process.env.DIGIMONGO_CATALOGS_REF ?? DEFAULT_CATALOG_REF
 const catalogRoot = [
@@ -11,7 +13,7 @@ const catalogRoot = [
 ].join('/')
 const outputDirectory = resolve('src/catalogs/shared')
 
-async function fetchJson(path) {
+async function fetchCatalog(path) {
   const url = new URL(`${catalogRoot}/${path}`, RAW_CONTENT_BASE_URL)
   const response = await fetch(url)
 
@@ -22,10 +24,41 @@ async function fetchJson(path) {
     )
   }
 
-  return response.json()
+  const source = await response.text()
+  const transpiled = ts.transpileModule(source, {
+    compilerOptions: {
+      module: ts.ModuleKind.ESNext,
+      target: ts.ScriptTarget.ES2022
+    },
+    reportDiagnostics: true
+  })
+  const errors = (transpiled.diagnostics ?? []).filter(
+    (diagnostic) => diagnostic.category === ts.DiagnosticCategory.Error
+  )
+
+  if (errors.length) {
+    throw new Error(
+      errors
+        .map((diagnostic) =>
+          ts.flattenDiagnosticMessageText(diagnostic.messageText, '\\n')
+        )
+        .join('\\n')
+    )
+  }
+
+  const moduleUrl = `data:text/javascript;base64,${Buffer.from(
+    transpiled.outputText
+  ).toString('base64')}`
+  const catalogModule = await import(moduleUrl)
+
+  if (catalogModule.default === undefined) {
+    throw new Error(`Catalog "${path}" must have a default export.`)
+  }
+
+  return catalogModule.default
 }
 
-const manifest = await fetchJson('catalog-manifest.json')
+const manifest = await fetchCatalog('catalog-manifest.ts')
 
 if (
   !manifest ||
@@ -34,6 +67,10 @@ if (
     (id) => typeof id !== 'string' || !/^[a-z0-9-]+$/.test(id)
   ) ||
   new Set(manifest.digimons).size !== manifest.digimons.length ||
+  typeof manifest.attacks !== 'string' ||
+  typeof manifest.items !== 'string' ||
+  typeof manifest.itemCategories !== 'string' ||
+  typeof manifest.referenceAttacks !== 'string' ||
   typeof manifest.fields !== 'string' ||
   typeof manifest.digitamas !== 'string' ||
   typeof manifest.patterns !== 'string'
@@ -43,15 +80,15 @@ if (
 
 const [attacks, items, itemCategories, fields, digitamas, patterns, digimons] =
   await Promise.all([
-    fetchJson(manifest.attacks),
-    fetchJson(manifest.items),
-    fetchJson(manifest.itemCategories),
-    fetchJson(manifest.fields),
-    fetchJson(manifest.digitamas),
-    fetchJson(manifest.patterns),
+    fetchCatalog(manifest.attacks),
+    fetchCatalog(manifest.items),
+    fetchCatalog(manifest.itemCategories),
+    fetchCatalog(manifest.fields),
+    fetchCatalog(manifest.digitamas),
+    fetchCatalog(manifest.patterns),
     Promise.all(
       manifest.digimons.map(async (id) => {
-        const species = await fetchJson(`digimons/${id}.json`)
+        const species = await fetchCatalog(`digimons/${id}.ts`)
 
         if (!species || species.id !== id) {
           throw new Error(
