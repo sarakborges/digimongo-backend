@@ -1,7 +1,7 @@
 import { mkdir, readFile, writeFile } from 'node:fs/promises'
 import { resolve } from 'node:path'
 
-const DEFAULT_CATALOG_REF = 'f2fb185fdedb48ca9c3880cd7e6126fda6186d57'
+const DEFAULT_CATALOG_REF = '6204dad5052c5b1de398a7279f4e339822b39dec'
 const RAW_CONTENT_BASE_URL = 'https://raw.githubusercontent.com/'
 const catalogRef = process.env.DIGIMONGO_CATALOGS_REF ?? DEFAULT_CATALOG_REF
 const catalogRoot = [
@@ -83,6 +83,19 @@ const validFields =
 
 const fieldIds = new Set(validFields ? fields.map((field) => field.id) : [])
 const fieldNames = new Set(validFields ? fields.map((field) => field.name) : [])
+const itemIds = new Set(
+  Array.isArray(items)
+    ? items
+        .filter(
+          (item) =>
+            item &&
+            typeof item.id === 'string' &&
+            item.id !== 'gift' &&
+            item.enabled !== false
+        )
+        .map((item) => item.id)
+    : []
+)
 const digimonIds = new Set(digimons.map((species) => species.id))
 const speciesById = new Map(digimons.map((species) => [species.id, species]))
 
@@ -123,7 +136,7 @@ const validWildPool =
   wildPool &&
   wildPool.kind === 'wild' &&
   Array.isArray(wildPool.entries) &&
-  wildPool.entries.length === digimonIds.size &&
+  wildPool.entries.length > 0 &&
   wildPool.entries.every(
     (entry) =>
       entry &&
@@ -208,7 +221,8 @@ const validPatterns =
             'digitalEnergy',
             'fieldCode',
             'attributeCode',
-            'speciesCode'
+            'speciesCode',
+            'item'
           ].includes(requirement.type) &&
           typeof requirement.resourceId === 'string' &&
           requirement.resourceId.trim().length > 0 &&
@@ -231,10 +245,19 @@ const validPatterns =
           (requirement.type !== 'digitalEnergy' ||
             (requirement.resourceId === 'digitalEnergy' &&
               requirement.mandatory === true &&
-              requirement.percentage === 0 &&
-              requirement.amountPerUnit === 5000))
+              requirement.percentage === 0)) &&
+          (requirement.type !== 'item' ||
+            (itemIds.has(requirement.resourceId) &&
+              requirement.mandatory === true &&
+              requirement.percentage === 0)) &&
+          (!['fieldCode', 'attributeCode', 'speciesCode'].includes(
+            requirement.type
+          ) ||
+            requirement.mandatory !== true)
       ) &&
-      pattern.requirements.filter((item) => item.mandatory).length === 1 &&
+      pattern.requirements.filter((item) => item.mandatory).length ===
+        1 +
+          pattern.requirements.filter((item) => item.type === 'item').length &&
       pattern.requirements.filter((item) => item.type === 'digitalEnergy')
         .length === 1 &&
       pattern.requirements.some(
@@ -242,8 +265,7 @@ const validPatterns =
           item.type === 'digitalEnergy' &&
           item.resourceId === 'digitalEnergy' &&
           item.mandatory === true &&
-          item.percentage === 0 &&
-          item.amountPerUnit === 5000
+          item.percentage === 0
       ) &&
       new Set(
         pattern.requirements.map(

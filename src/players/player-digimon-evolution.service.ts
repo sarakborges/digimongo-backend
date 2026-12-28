@@ -5,6 +5,7 @@ import {
   NotFoundException
 } from '@nestjs/common'
 import { DatabaseService } from '../database/database.service.js'
+import type { PoolClient } from 'pg'
 import {
   GAMEPLAY_PATTERNS,
   GAMEPLAY_SPECIES,
@@ -20,6 +21,11 @@ import { PlayerGameplayRepository } from './player-gameplay.repository.js'
 type EvolutionSelection = {
   type: string
   resourceId: string
+  quantity: number
+}
+
+type InventoryRow = {
+  item_id: string
   quantity: number
 }
 
@@ -58,6 +64,20 @@ export class PlayerDigimonEvolutionService {
     private readonly repository: PlayerGameplayRepository
   ) {}
 
+  private async getInventory(playerId: string, client: PoolClient) {
+    const result = await client.query<InventoryRow>(
+      "SELECT item_id, quantity FROM player_inventory WHERE player_id = $1 AND item_id <> 'gift' ORDER BY item_id",
+      [playerId]
+    )
+
+    return {
+      items: result.rows.map((row) => ({
+        itemId: row.item_id,
+        quantity: Number(row.quantity)
+      }))
+    }
+  }
+
   async evolveDigimon(
     userId: string,
     digimonId: string,
@@ -82,7 +102,12 @@ export class PlayerDigimonEvolutionService {
         key,
         player.state
       )
-      if (previous) return previous
+      if (previous) {
+        return {
+          ...previous,
+          inventory: await this.getInventory(player.id, client)
+        }
+      }
 
       const currentState = asRecord(player.state)
       const collection = getPlayerCollection(currentState)
@@ -116,31 +141,47 @@ export class PlayerDigimonEvolutionService {
       const mandatoryRequirements = pattern.requirements.filter(
         (requirement) => requirement.mandatory
       )
-      const mandatoryRequirement = mandatoryRequirements[0]
+      const energyRequirements = pattern.requirements.filter(
+        (requirement) => requirement.type === 'digitalEnergy'
+      )
+      const itemRequirements = pattern.requirements.filter(
+        (requirement) => requirement.type === 'item'
+      )
+      const energyRequirement = energyRequirements[0]
       if (
-        mandatoryRequirements.length !== 1 ||
-        !mandatoryRequirement ||
-        mandatoryRequirement.type !== 'digitalEnergy' ||
-        mandatoryRequirement.resourceId !== 'digitalEnergy' ||
-        mandatoryRequirement.amountPerUnit !== 5000 ||
-        mandatoryRequirement.percentage !== 0
+        energyRequirements.length !== 1 ||
+        !energyRequirement?.mandatory ||
+        energyRequirement.resourceId !== 'digitalEnergy' ||
+        mandatoryRequirements.length !== 1 + itemRequirements.length ||
+        mandatoryRequirements.some(
+          (requirement) =>
+            requirement.percentage !== 0 ||
+            !Number.isSafeInteger(requirement.amountPerUnit) ||
+            requirement.amountPerUnit <= 0 ||
+            (requirement.type === 'digitalEnergy'
+              ? requirement.resourceId !== 'digitalEnergy'
+              : requirement.type !== 'item')
+        ) ||
+        itemRequirements.some((requirement) => !requirement.mandatory)
       ) {
         throw new ConflictException(
-          'O Pattern não possui o custo obrigatório de evolução válido.'
+          'O Pattern não possui os materiais obrigatórios de evolução válidos.'
         )
       }
 
-      const mandatorySelection = composition.filter(
-        (selected) =>
-          selected.type === mandatoryRequirement.type &&
-          selected.resourceId === mandatoryRequirement.resourceId
+      const hasAllMandatorySelections = mandatoryRequirements.every(
+        (requirement) => {
+          const selected = composition.filter(
+            (item) =>
+              item.type === requirement.type &&
+              item.resourceId === requirement.resourceId
+          )
+          return selected.length === 1 && selected[0].quantity === 1
+        }
       )
-      if (
-        mandatorySelection.length !== 1 ||
-        mandatorySelection[0].quantity !== 1
-      ) {
+      if (!hasAllMandatorySelections) {
         throw new BadRequestException(
-          'A composição precisa incluir os 5.000 de Digital Energy obrigatórios.'
+          'A composição precisa incluir todos os materiais obrigatórios.'
         )
       }
 
@@ -149,6 +190,18 @@ export class PlayerDigimonEvolutionService {
       const fieldCodes = { ...asRecord(profile.fieldCodes) }
       const attributeCodes = { ...asRecord(profile.attributeCodes) }
       let digitalEnergy = Number(profile.digitalEnergy) || 0
+      const itemIds = itemRequirements.map(
+        (requirement) => requirement.resourceId
+      )
+      const itemInventory = itemIds.length
+        ? await client.query<InventoryRow>(
+            'SELECT item_id, quantity FROM player_inventory WHERE player_id = $1 AND item_id = ANY($2::text[]) FOR UPDATE',
+            [player.id, itemIds]
+          )
+        : { rows: [] as InventoryRow[] }
+      const itemQuantities = new Map(
+        itemInventory.rows.map((row) => [row.item_id, Number(row.quantity)])
+      )
       const usedRequirements = new Set<string>()
       let contributionPercent = 0
       const consumed: Record<string, unknown>[] = []
@@ -187,6 +240,9 @@ export class PlayerDigimonEvolutionService {
             resourceMap = speciesCodes
             available = Number(speciesCodes[requirement.resourceId]) || 0
             break
+          case 'item':
+            available = itemQuantities.get(requirement.resourceId) ?? 0
+            break
         }
 
         if (!Number.isSafeInteger(amount) || available < amount) {
@@ -197,6 +253,20 @@ export class PlayerDigimonEvolutionService {
 
         if (requirement.type === 'digitalEnergy') {
           digitalEnergy -= amount
+        } else if (requirement.type === 'item') {
+          const remaining = available - amount
+          itemQuantities.set(requirement.resourceId, remaining)
+          if (remaining === 0) {
+            await client.query(
+              'DELETE FROM player_inventory WHERE player_id = $1 AND item_id = $2',
+              [player.id, requirement.resourceId]
+            )
+          } else {
+            await client.query(
+              'UPDATE player_inventory SET quantity = $3, updated_at = NOW() WHERE player_id = $1 AND item_id = $2',
+              [player.id, requirement.resourceId, remaining]
+            )
+          }
         } else if (resourceMap) {
           resourceMap[requirement.resourceId] = available - amount
         }
@@ -259,6 +329,7 @@ export class PlayerDigimonEvolutionService {
         contributionPercent,
         consumed
       }
+      const inventory = await this.getInventory(player.id, client)
       await this.repository.saveActionReceipt(
         client,
         player.id,
@@ -271,6 +342,7 @@ export class PlayerDigimonEvolutionService {
       return {
         ...actionResult,
         state: updated.rows[0].state,
+        inventory,
         replayed: false
       }
     })
