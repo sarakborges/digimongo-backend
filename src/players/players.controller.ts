@@ -245,7 +245,7 @@ export class PlayersController {
     )
     await this.friends.notifyFriendsProfileUpdated(request.userId)
     await this.playerRealtimeState.publish(request.userId)
-    return result
+    return { ...result, serverTime: Date.now() }
   }
 
   @Post('digimons/decompose')
