@@ -72,43 +72,23 @@ export class PlayersController {
       body.longitude
     )
 
-    const [state, inventoryResult, friendsResult, world, spawns] =
-      await Promise.all([
-        this.players.getState(request.userId),
-        this.items.getInventory(request.userId).then(
-          (inventory) => ({ inventory, failed: false }),
-          (error) => {
-            console.error(
-              'Could not load player inventory during bootstrap.',
-              error
-            )
-            return { inventory: { items: [] }, failed: true }
-          }
-        ),
-        this.friends.getFriends(request.userId).then(
-          (friends) => ({ friends, failed: false }),
-          (error) => {
-            console.error(
-              'Could not load player friends during bootstrap.',
-              error
-            )
-            return { friends: null, failed: true }
-          }
-        ),
-        this.accessPoints.findWorldMapSnapshot(cells),
-        this.spawns.findNearby(
-          request.userId,
-          body.latitude,
-          body.longitude,
-          SPAWN_PRELOAD_RADIUS_METERS
-        )
-      ])
+    const [state, inventory, friends, world, spawns] = await Promise.all([
+      this.players.getState(request.userId),
+      this.items.getInventory(request.userId),
+      this.friends.getFriends(request.userId),
+      this.accessPoints.findWorldMapSnapshot(cells),
+      this.spawns.findNearby(
+        request.userId,
+        body.latitude,
+        body.longitude,
+        SPAWN_PRELOAD_RADIUS_METERS
+      )
+    ])
 
     return {
       ...state,
-      inventory: inventoryResult.inventory,
-      inventoryStatus: inventoryResult.failed ? 'error' : 'ready',
-      friends: friendsResult.friends,
+      inventory,
+      friends,
       world: {
         ...world,
         spawns
